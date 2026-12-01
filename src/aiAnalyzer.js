@@ -42,7 +42,7 @@ class AiAnalyzer {
 			try {
 				const batch1 = await this.analyzeBatch1_CharacterNarrative(scriptData, characters);
 				Object.assign(results, batch1);
-				await new Promise(resolve => setTimeout(resolve, 2000)); // Delay before next batch
+				await new Promise(resolve => setTimeout(resolve, 2000));
 			} catch (error) {
 				console.error('Error in Batch 1:', error.message);
 				results.femaleAgency = { failed: true, error: error.message };
@@ -56,7 +56,7 @@ class AiAnalyzer {
 			try {
 				const batch2 = await this.analyzeBatch2_SocialDynamics(scriptData, characters);
 				Object.assign(results, batch2);
-				await new Promise(resolve => setTimeout(resolve, 2000)); // Delay before next batch
+				await new Promise(resolve => setTimeout(resolve, 2000));
 			} catch (error) {
 				console.error('Error in Batch 2:', error.message);
 				results.stereotypes = { failed: true, error: error.message };

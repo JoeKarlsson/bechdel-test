@@ -15,44 +15,35 @@ const cleanScript = (script) => {
 
 	// Remove common script formatting that doesn't add value for analysis
 	const cleanedScript = script
-	// Remove page numbers and headers
+	// Page numbers, and the opening and closing markers
 		.replace(/^\s*\d+\s*$/gm, '')
 		.replace(/^\s*FADE IN:?\s*$/gmi, '')
 		.replace(/^\s*FADE OUT:?\s*$/gmi, '')
 		.replace(/^\s*THE END\s*$/gmi, '')
 		.replace(/^\s*END\s*$/gmi, '')
-	// Remove excessive whitespace
 		.replace(/\n\s*\n\s*\n/g, '\n\n')
 		.replace(/^\s+$/gm, '')
 	// Remove parentheticals that are just directions (keep emotional ones)
 		.replace(/\([^)]*(?:beat|pause|looks|turns|walks|sits|stands)[^)]*\)/gi, '')
-	// Remove camera directions
 		.replace(/^\s*(?:CLOSE UP|WIDE SHOT|MEDIUM SHOT|CUT TO|DISSOLVE TO|PAN TO|ZOOM IN|ZOOM OUT):?\s*$/gmi, '')
-	// Remove transition directions
 		.replace(/^\s*(?:CUT TO|DISSOLVE TO|FADE TO|SMASH CUT TO):?\s*$/gmi, '')
 	// Clean up scene headers but keep essential info
 		.replace(/^(INT\.|EXT\.|INTERIOR|EXTERIOR)\s+/gmi, '')
-	// Remove time of day from scene headers
 		.replace(/\s*-\s*(?:DAY|NIGHT|MORNING|EVENING|DAWN|DUSK)\s*$/gmi, '')
-	// Remove excessive punctuation
 		.replace(/[.]{3,}/g, '...')
 		.replace(/[!]{2,}/g, '!')
 		.replace(/[?]{2,}/g, '?')
-	// Remove stage directions in brackets
 		.replace(/\[[^\]]*\]/g, '')
 	// Remove character name formatting but keep the names
 		.replace(/^\s*([A-Z][A-Z\s]+)\s*$/gm, '$1')
-	// Remove excessive dashes
 		.replace(/[-]{3,}/g, '---')
 		.trim();
 
 	// Extract character names and dialogue more efficiently
 	const characterDialogue = extractCharacterDialogue(cleanedScript);
 
-	// Create a condensed version for AI analysis
 	const condensedScript = createCondensedScript(characterDialogue);
 
-	// Calculate token reduction
 	const originalLength = script.length;
 	const cleanedLength = cleanedScript.length;
 	const condensedLength = condensedScript.length;
@@ -90,7 +81,6 @@ const extractCharacterDialogue = (script) => {
             !line.includes('.') && !line.includes('(') && !line.includes(')') &&
             !isSceneDirection(line)) {
 
-			// Save previous dialogue if exists
 			if (currentCharacter && currentDialogue.trim()) {
 				dialogue.push({
 					character: currentCharacter,
@@ -101,12 +91,10 @@ const extractCharacterDialogue = (script) => {
 			currentCharacter = line;
 			currentDialogue = '';
 		} else if (currentCharacter && line) {
-			// This is dialogue
 			currentDialogue += (currentDialogue ? ' ' : '') + line;
 		}
 	}
 
-	// Add the last dialogue
 	if (currentCharacter && currentDialogue.trim()) {
 		dialogue.push({
 			character: currentCharacter,
@@ -117,11 +105,6 @@ const extractCharacterDialogue = (script) => {
 	return dialogue;
 };
 
-/**
- * Check if a line is a scene direction
- * @param {string} line - Line to check
- * @returns {boolean} True if scene direction
- */
 const isSceneDirection = (line) => {
 	const sceneKeywords = [
 		'INT', 'EXT', 'INTERIOR', 'EXTERIOR', 'SCENE', 'ACT', 'CHAPTER',
@@ -147,7 +130,6 @@ const createCondensedScript = (characterDialogue) => {
 		characterGroups[item.character].push(item.dialogue);
 	});
 
-	// Create condensed format
 	let condensed = '';
 	Object.keys(characterGroups).forEach(character => {
 		condensed += `${character}:\n`;

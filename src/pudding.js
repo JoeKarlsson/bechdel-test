@@ -8,7 +8,7 @@
 // The sheet linked from github.com/matthewfdaniels/scripts, as CSV
 const SOURCES_URL = 'https://docs.google.com/spreadsheets/d/1fbcldxxyRvHjDaaY0EeQnQzvSP7Ub8QYVM2bIs-tKH8/export?format=csv&gid=1668340193';
 
-// Hosts we won't take scripts from: wikileaks.org's come from the 2014 Sony hack
+// Hosts we won't take scripts from: wikileaks.org's come from the 2014 Sony Pictures leak
 const EXCLUDED_HOSTS = ['wikileaks.org'];
 
 /** True for the domain itself or a subdomain of it, not a lookalike such as notdropbox.com */

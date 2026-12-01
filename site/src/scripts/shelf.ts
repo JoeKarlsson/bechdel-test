@@ -124,7 +124,7 @@ export function setUpShelf() {
 			})
 			.finally(() => shelf.removeAttribute('aria-busy')));
 	// Start the download as soon as someone heads for the controls, not on their first keystroke
-	const warm = () => loadAll().catch(() => {});
+	const warm = () => loadAll().catch(() => {}); // loadAll already showed the error
 	form.addEventListener('pointerenter', warm, { once: true });
 	form.addEventListener('focusin', warm, { once: true });
 
@@ -224,7 +224,7 @@ export function setUpShelf() {
 	};
 
 	// Every change first makes sure the whole shelf is loaded
-	const refresh = () => loadAll().then(update, () => {});
+	const refresh = () => loadAll().then(update, () => {}); // loadAll already showed the error
 
 	// Typing waits for a short pause before the shelf updates; Show and Sort update at once
 	let typingTimer: number | undefined;
