@@ -24,6 +24,10 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
+      # The lockfile is written by npm 12; Node 22's bundled npm 10 reads it differently
+      - name: Use npm 12
+        run: npm install -g npm@12.2.1
+
       - run: npm ci
 
       - run: npm run lint
