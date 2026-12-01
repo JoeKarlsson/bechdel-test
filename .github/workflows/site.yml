@@ -40,6 +40,9 @@ jobs:
 
       - run: npm ci
 
+      - name: No excuse comments
+        run: npm run lint:comments
+
       - name: Audit what ships
         # GHSA-fc5q-39xc-vjpf: a picomatch ReDoS with no fixed version yet (2026-11-18).
         # picomatch only runs in the build, on this repo's own globs. Drop it once a fix ships.

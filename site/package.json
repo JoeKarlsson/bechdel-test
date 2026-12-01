@@ -11,6 +11,7 @@
 		"dev": "astro dev",
 		"build": "astro build",
 		"preview": "astro preview",
+		"lint:comments": "sh scripts/check-comments.sh",
 		"test": "node --test test/*.test.mjs",
 		"e2e": "playwright test",
 		"og": "node scripts/render-share-images.mjs",
