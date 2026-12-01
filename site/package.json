@@ -29,5 +29,8 @@
 		"@lhci/cli": "0.16.1",
 		"@playwright/test": "1.65.1"
 	},
-	"packageManager": "npm@12.2.1"
+	"packageManager": "npm@12.2.1",
+	"allowScripts": {
+		"fsevents": false
+	}
 }
