@@ -9,7 +9,7 @@ const MAX_TOKENS = 8000;
 class AiAnalyzer {
 	/**
 	 * @param {Object} config
-	 * @param {string} config.baseUrl - LiteLLM gateway, e.g. http://LAN_IP:4000
+	 * @param {string} config.baseUrl - LiteLLM gateway, e.g. http://localhost:4000
 	 * @param {string} config.apiKey - LiteLLM virtual key
 	 * @param {string} config.model - LiteLLM model alias, e.g. cloud-coder
 	 */
