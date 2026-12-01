@@ -53,6 +53,15 @@ describe('AiAnalyzer', () => {
 				.resolves.toMatchObject({ failed: true, status: 403, error: 'key not allowed to access model' });
 		});
 
+		it('fails, saying why, when a successful reply is not JSON', async () => {
+			global.fetch = jest.fn(async () => ({
+				ok: true, status: 200, headers: new Headers(),
+				json: async () => { throw new SyntaxError('Unexpected token <'); },
+			}));
+			await expect(analyzer.callModel('prompt', 'test'))
+				.resolves.toMatchObject({ failed: true, error: 'gateway reply was not JSON: Unexpected token <' });
+		});
+
 		it('fails when the reply was cut off by the token limit', async () => {
 			global.fetch = jest.fn(async () => chatCompletion('{"partial": ', 'length'));
 			await expect(analyzer.callModel('prompt', 'test')).resolves.toMatchObject({ failed: true });

@@ -330,7 +330,14 @@ Respond only with the JSON object, no additional text.`;
 			return { analysisType, failed: true, error: `gateway unreachable: ${error.message}` };
 		}
 
-		const body = await response.json().catch(() => null);
+		let body;
+		try {
+			body = await response.json();
+		} catch (error) {
+			// A proxy's error page is often HTML, so a failed status is reported without a body.
+			if (!response.ok) return { analysisType, failed: true, status: response.status, error: `HTTP ${response.status}` };
+			return { analysisType, failed: true, error: `gateway reply was not JSON: ${error.message}` };
+		}
 		if (!response.ok) {
 			return { analysisType, failed: true, status: response.status, error: body?.error?.message || `HTTP ${response.status}` };
 		}
