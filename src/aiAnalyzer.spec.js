@@ -210,7 +210,6 @@ describe('AiAnalyzer', () => {
 				mockManyBechdelData
 			);
 
-			// Verify only 10 scenes were sent to API
 			const callArgs = mockCreate.mock.calls[0][0];
 			const prompt = callArgs.messages[0].content;
 			expect(prompt).toContain('Scene 10:');
@@ -408,60 +407,31 @@ describe('AiAnalyzer', () => {
 			scenesThatPass: ['Scene 1 content'],
 		};
 
-		it('should add enhancedBechdelValidation to analyses array when bechdelData is provided', () => {
-			// Test that the validation method gets added to the analyses array
-			const analyses = [
-				{ name: 'femaleAgency', method: jest.fn() },
-				{ name: 'stereotypes', method: jest.fn() },
-				{ name: 'intersectionality', method: jest.fn() },
-				{ name: 'sentiment', method: jest.fn() },
-				{ name: 'topics', method: jest.fn() },
-				{ name: 'powerDynamics', method: jest.fn() },
-				{ name: 'vocabulary', method: jest.fn() },
-				{ name: 'biasDetection', method: jest.fn() },
-				{ name: 'characterDevelopment', method: jest.fn() },
-			];
+		describe('in a full analysis', () => {
+			// analyzeScript pauses 2s between batches; fake timers skip the wait
+			beforeEach(() => jest.useFakeTimers());
+			afterEach(() => jest.useRealTimers());
 
-			// When bechdelData is provided, an additional analysis should be added
-			const expectedCount = analyses.length + 1;
+			const runAnalysis = async (bechdelData) => {
+				mockCreate.mockResolvedValue({ content: [{ text: JSON.stringify({ testData: 'mock response' }) }] });
+				const run = analyzer.analyzeScript(mockScriptData, mockCharacters, bechdelData);
+				await jest.runAllTimersAsync();
+				return run;
+			};
 
-			// Verify that when bechdelData is provided, one more analysis is run
-			expect(expectedCount).toBe(10);
-			expect(analyses.length).toBe(9);
-		});
-
-		it('should call validateBechdelScenes when bechdelData has scenesThatPass', async () => {
-			// Spy on the validateBechdelScenes method
-			const spy = jest.spyOn(analyzer, 'validateBechdelScenes');
-
-			mockCreate.mockResolvedValue({
-				content: [{
-					text: JSON.stringify({
-						testData: 'mock response',
-					}),
-				}],
+			it('re-checks the passing scenes when the parser passed some', async () => {
+				const spy = jest.spyOn(analyzer, 'validateBechdelScenes');
+				const results = await runAnalysis(mockBechdelData);
+				expect(spy).toHaveBeenCalledWith(mockScriptData, mockCharacters, mockBechdelData);
+				expect(results.enhancedBechdelValidation).toBeDefined();
 			});
 
-			// Call validateBechdelScenes directly
-			await analyzer.validateBechdelScenes(
-				mockScriptData,
-				mockCharacters,
-				mockBechdelData
-			);
-
-			expect(spy).toHaveBeenCalledWith(
-				mockScriptData,
-				mockCharacters,
-				mockBechdelData
-			);
-
-			spy.mockRestore();
-		});
-
-		it('should NOT call validateBechdelScenes when bechdelData is null', () => {
-			// When bechdelData is null, validateBechdelScenes should not be added to analyses
-			const hasScenesThatPass = mockBechdelData && mockBechdelData.scenesThatPass;
-			expect(hasScenesThatPass).toBeTruthy();
+			it('skips the scene re-check without Bechdel data', async () => {
+				const spy = jest.spyOn(analyzer, 'validateBechdelScenes');
+				const results = await runAnalysis(null);
+				expect(spy).not.toHaveBeenCalled();
+				expect(results).not.toHaveProperty('enhancedBechdelValidation');
+			});
 		});
 
 		it('should include correct parameters in validation prompt', async () => {
@@ -496,7 +466,6 @@ describe('AiAnalyzer', () => {
 				validationData
 			);
 
-			// Verify the prompt includes the expected elements
 			const callArgs = mockCreate.mock.calls[0][0];
 			const prompt = callArgs.messages[0].content;
 
