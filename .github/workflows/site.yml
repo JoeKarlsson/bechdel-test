@@ -93,6 +93,14 @@ jobs:
       - name: Outside links
         run: npm run check-links
 
+      - name: Pages changed since the live deploy, for IndexNow
+        run: node scripts/indexnow-changed.mjs dist > "$RUNNER_TEMP/indexnow-urls.txt"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: indexnow-urls
+          path: ${{ runner.temp }}/indexnow-urls.txt
+
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
           path: site/dist
@@ -121,3 +129,20 @@ jobs:
         # This job has no checkout, so the default site/ directory doesn't exist
         working-directory: .
         run: curl --fail --silent --show-error --retry 5 --retry-delay 10 --retry-all-errors -o /dev/null "${{ steps.deployment.outputs.page_url }}.well-known/security.txt"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: indexnow-urls
+          path: ${{ runner.temp }}
+      # Bing and the other IndexNow engines recrawl just these pages. The key is
+      # public by design: IndexNow checks it against site/public/<key>.txt.
+      - name: Send changed pages to IndexNow
+        working-directory: .
+        env:
+          HOST: bechdel.joekarlsson.com
+          KEY: d556eb494338dac1d6dee01eb9f888a3
+        run: |
+          urls="$RUNNER_TEMP/indexnow-urls.txt"
+          if [ ! -s "$urls" ]; then echo "No pages changed"; exit 0; fi
+          jq -Rn --arg host "$HOST" --arg key "$KEY" '{host: $host, key: $key, keyLocation: "https://\($host)/\($key).txt", urlList: [inputs]}' < "$urls" \
+            | curl --fail-with-body --silent --show-error --retry 3 --retry-all-errors -H 'Content-Type: application/json; charset=utf-8' --data @- https://api.indexnow.org/indexnow
+          echo "Sent $(wc -l < "$urls") pages"
