@@ -2,9 +2,15 @@
 import Base from '../layouts/Base.astro';
 import Tape from '../components/Tape.astro';
 import Scribble from '../components/Scribble.astro';
-import { loadFilms } from '../lib/films.mjs';
+import { loadFilms, shelfStats } from '../lib/films.mjs';
 
 const films = loadFilms();
+// The same figures as Numbers, for "How we check a film"
+const { readers, pageVsScreen } = shelfStats(films);
+const readersAgree = Math.round((readers.agree / readers.films) * 100);
+const screenFlips = Math.round(
+	((pageVsScreen.passToFail.length + pageVsScreen.failToPass.length) / pageVsScreen.films) * 100,
+);
 const passing = films.filter((f) => f.bechdel.pass).length;
 // A share, not a count: it reads the same however many films are on the shelf
 const passShare = Math.round((passing / films.length) * 100);
@@ -97,6 +103,40 @@ const n = (x: number) => x.toLocaleString('en-US');
 				<button type="button" class="more-button" data-shelf-more>Show more</button>
 			</p>
 			<p><a href="/films/">Every film, A to Z</a></p>
+		</section>
+
+		<section class="section how" aria-labelledby="how-title">
+			<h2 id="how-title" class="section-title">How we check a film</h2>
+			<div class="how-grid">
+				<div class="paper">
+					<h3>The script</h3>
+					<p>
+						We start from each film's shooting script, from the Internet Movie Script Database. A parser reads it scene by
+						scene and gives every line to the character who says it. The cast list tells us which characters are women.
+					</p>
+				</div>
+				<div class="paper">
+					<h3>The three rules</h3>
+					<p>
+						Two women, talking to each other in a scene, with no man named. Each rule met adds a point, so every film gets
+						a Bechdel score from 0 to 3. Where bechdeltest.com's readers rated a film too, they agree with us on
+						<span class="how-n">{readersAgree}%</span> of them.
+					</p>
+				</div>
+				<div class="paper">
+					<h3>Page vs screen</h3>
+					<p>
+						A script is a plan, and lines get cut or made up on set. We line <span class="how-n">{n(pageVsScreen.films)}</span>
+						scripts up with their films' subtitles and run the test again on what's said.
+						<span class="how-n">{screenFlips}%</span> of films get a different verdict on screen.
+					</p>
+				</div>
+			</div>
+			<p class="how-links">
+				<a href="/numbers/">The shelf in numbers</a>
+				<a href="/about/">About the test</a>
+				<a href="/case-study/">Case study: the 2015 Oscars</a>
+			</p>
 		</section>
 	</div>
 
@@ -270,5 +310,37 @@ const n = (x: number) => x.toLocaleString('en-US');
 	.more-button:active {
 		scale: 0.97;
 		transition-duration: 60ms;
+	}
+	.how {
+		margin-top: var(--space-7);
+	}
+	.how-grid {
+		display: grid;
+		gap: var(--space-5);
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+	}
+	.how-grid .paper {
+		padding: var(--space-5);
+	}
+	.how-grid .paper:nth-child(1) {
+		transform: rotate(-1deg);
+	}
+	.how-grid .paper:nth-child(3) {
+		transform: rotate(1deg);
+	}
+	.how-grid h3 {
+		margin: 0 0 var(--space-2);
+	}
+	.how-grid p {
+		margin: 0;
+	}
+	.how-n {
+		color: var(--pink-on-chalk);
+	}
+	.how-links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2) var(--space-5);
+		margin-top: var(--space-5);
 	}
 </style>
