@@ -118,3 +118,18 @@ test('year-chart axis labels never overlap, down to 320px', async ({ page }, inf
 		expect(overlaps, `at ${width}px`).toEqual([]);
 	}
 });
+
+test('a hub page title fits its column, even beside the posters', async ({ page }, info) => {
+	test.skip(info.project.name !== 'desktop', 'Runs once; it sets its own widths');
+	for (const width of [1280, 1024, 320]) {
+		await page.setViewportSize({ width, height: 800 });
+		await page.goto('/stars/arnold-schwarzenegger/');
+		const overrun = await page.evaluate(() => {
+			const title = document.querySelector('h1')!;
+			const text = document.createRange();
+			text.selectNodeContents(title);
+			return Math.round(text.getBoundingClientRect().right - title.getBoundingClientRect().right);
+		});
+		expect(overrun, `at ${width}px`).toBeLessThanOrEqual(0);
+	}
+});

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 
 // One of each page type, plus the edge cases the film page handles
 export const PAGE_TYPES = {
@@ -23,7 +23,7 @@ export const PAGE_TYPES = {
 	'not found': '/no-such-page/',
 };
 
-/** Every indexable page, from the built sitemap */
+/** The pages listed in the built sitemap: the core pages and the top films */
 export function allPages(): string[] {
 	const xml = readFileSync(new URL('../dist/sitemap.xml', import.meta.url), 'utf8');
 	return [...xml.matchAll(/<loc>https:\/\/bechdel\.joekarlsson\.com([^<]+)<\/loc>/g)].map((m) => m[1]);
@@ -37,11 +37,10 @@ export function shelf(): ShelfFilm[] {
 }
 
 const FILM_PAGE = /^\/films\/[^/]+\/$/;
-const DIRECTOR_PAGE = /^\/directors\/[^/]+\/$/;
 const longestWord = (text: string) => Math.max(0, ...text.split(/\s+/).map((word) => word.length));
 
 /**
- * Every page that isn't a film page, plus the film pages most likely to break
+ * The core pages, a sample of the hub pages, the film pages most likely to break
  * a narrow layout (the longest unbroken words, titles and director names) and
  * an even spread of the rest: about 100 pages however big the shelf grows
  */
@@ -55,8 +54,25 @@ export function layoutSample(): string[] {
 		...pick((f) => longestWord(f.director) + f.director.length / 100, 15),
 		...films.filter((_, i) => i % step === 0),
 	].map((f) => `/films/${f.slug}/`);
-	// Director pages share one layout: the longest names and an even spread
-	const directors = allPages().filter((path) => DIRECTOR_PAGE.test(path));
-	const directorSample = [...[...directors].sort((a, b) => b.length - a.length).slice(0, 5), ...directors.filter((_, i) => i % 25 === 0)];
-	return [...new Set([...allPages().filter((path) => !FILM_PAGE.test(path) && !DIRECTOR_PAGE.test(path)), ...directorSample, ...sampled])];
+	return [...new Set([...allPages().filter((path) => !FILM_PAGE.test(path)), ...hubSample(), ...sampled])];
+}
+
+/** Every built page under a hub folder, such as /directors/greta-gerwig/ */
+function hubPages(hub: string): string[] {
+	return readdirSync(new URL(`../dist/${hub}/`, import.meta.url), { withFileTypes: true })
+		.filter((entry) => entry.isDirectory())
+		.map((entry) => `/${hub}/${entry.name}/`);
+}
+
+/**
+ * Hub pages aren't in the sitemap, so they're read from the build: every genre
+ * and decade, and for directors and stars the longest names (most likely to
+ * overflow) and an even spread of about 20 more
+ */
+function hubSample(): string[] {
+	const spread = (pages: string[]) => {
+		const step = Math.max(1, Math.floor(pages.length / 20));
+		return [...[...pages].sort((a, b) => b.length - a.length).slice(0, 5), ...pages.filter((_, i) => i % step === 0)];
+	};
+	return [...hubPages('genres'), ...hubPages('decades'), ...spread(hubPages('directors')), ...spread(hubPages('stars'))];
 }

@@ -491,9 +491,16 @@ dd > a:only-child,
 	}
 }
 
-/* One header for every text page: same size, same distance from the nav */
+/* One header for every text page: same size, same distance from the nav.
+   Never bigger than lets the longest word fit its box (Anton capitals run about 0.48em
+   a letter; 0.5 leaves a margin), so "Schwarzenegger" stays on a 320px phone and out
+   of the posters beside it. Pages set --longest and wrap the title in a
+   .page-title-box to measure against */
+.page-title-box {
+	container-type: inline-size;
+}
 .page-title {
-	font-size: clamp(3.25rem, 8vw, 6.5rem);
+	font-size: min(clamp(3.25rem, 8vw, 6.5rem), calc(100cqi / (var(--longest, 8) * 0.5)));
 	line-height: 0.95;
 	padding-top: var(--space-5);
 }

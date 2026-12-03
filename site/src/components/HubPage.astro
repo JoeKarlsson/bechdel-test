@@ -30,6 +30,7 @@ const verdict = `${share} ${noun} on the shelf pass the Bechdel test.`;
 const tapes = hub.films.slice(0, TAPES);
 const hasBloom = hub.films.filter((f) => f.images.poster).length >= BLOOM_MIN;
 const passRate = pct(hub.pass, total);
+const longestWord = Math.max(...title.split(/\s+/).map((word: string) => word.length));
 const aToZ = total > TAPES ? [...hub.films].sort((a, b) => a.title.localeCompare(b.title)) : [];
 const site = Astro.site!;
 const url = new URL(hub.href, site).href;
@@ -63,8 +64,8 @@ const structuredData = {
 <Base title={title} description={`${verdict} See each one's score, scene by scene.`} structuredData={structuredData} posters>
 	<div class="page">
 		<div class:list={{ 'with-bloom': hasBloom }}>
-			<div>
-				<h1 class="page-title">{title}</h1>
+			<div class="page-title-box">
+				<h1 class="page-title" style={`--longest: ${longestWord}`}>{title}</h1>
 				<p class="page-lead">
 					{hub.pass === total ? <>All <span class="num">{n(total)}</span></> : hub.pass === 0 ? <>None of the <span class="num">{n(total)}</span></> : <><span class="num">{n(hub.pass)}</span> of the <span class="num">{n(total)}</span></>}
 					{noun} on the shelf pass the Bechdel test. That's <span class="num">{passRate}%</span>, against <span class="num">{shelfRate}%</span> across the whole shelf.
