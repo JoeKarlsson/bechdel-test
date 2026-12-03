@@ -5,9 +5,9 @@ name: Site
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'data/**', '.github/workflows/site.yml']
+    paths: ['site/**', 'data/**', '.github/workflows/site.yml', '.github/actions/build-site/**']
   pull_request:
-    paths: ['site/**', 'data/**', '.github/workflows/site.yml']
+    paths: ['site/**', 'data/**', '.github/workflows/site.yml', '.github/actions/build-site/**']
   workflow_dispatch:
 
 permissions:
@@ -18,27 +18,15 @@ defaults:
     working-directory: site
 
 jobs:
-  test:
+  # The checks below run as parallel jobs, each building its own copy of the
+  # site: dist is over 600 MB, so building (about 20s) beats passing it along.
+  checks:
     runs-on: ubuntu-latest
-    # Playwright's image ships its browsers and their system libraries, so the
-    # job never waits on Ubuntu's apt mirrors (which failed every run on
-    # 2026-11-11). Keep the tag in step with @playwright/test in site/package.json.
-    container: mcr.microsoft.com/playwright:v1.65.1-resolute
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: site/package-lock.json
-
-      # The lockfile is written by npm 12; Node 22's bundled npm 10 reads it differently
-      - name: Use npm 12
-        run: npm install -g npm@12.2.1
-
-      - run: npm ci
+      - uses: ./.github/actions/build-site
 
       - name: No excuse comments
         run: npm run lint:comments
@@ -57,41 +45,8 @@ jobs:
             process.exit(left.length ? 1 : 0);
           ' "$RUNNER_TEMP/audit.json"
 
-      - name: Build
-        run: npm run build
-
       - name: Unit and build-output tests
         run: npm test
-
-      - name: End-to-end, accessibility and layout tests (desktop, Pixel, iPhone)
-        run: npm run e2e
-
-      - name: Screenshot baselines (commit any new ones from this artifact)
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: screenshots
-          path: site/e2e/__screenshots__
-          if-no-files-found: ignore
-
-      # Lighthouse runs the image's Chromium; the container runs as root, where Chrome needs --no-sandbox
-      - name: Lighthouse (mobile, every category 90 or above)
-        run: |
-          export CHROME_PATH="$(node -e "console.log(require('playwright').chromium.executablePath())")"
-          npm run lighthouse -- --collect.settings.chromeFlags=--no-sandbox
-
-      - name: Lighthouse reports
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: lighthouse
-          path: site/.lighthouseci
-          # Or the dot-folder is skipped and a failure leaves no report to read
-          include-hidden-files: true
-          if-no-files-found: ignore
-
-      - name: Outside links
-        run: npm run check-links
 
       # Writes indexnow-hashes.json into dist, so it runs before the artifact is made
       - name: Pages changed since the live deploy, for IndexNow
@@ -105,9 +60,70 @@ jobs:
           # Or /.well-known/security.txt is left out of the deploy
           include-hidden-files: true
 
+  e2e:
+    runs-on: ubuntu-latest
+    # Playwright's image ships its browsers and their system libraries, so the
+    # job never waits on Ubuntu's apt mirrors (which failed every run on
+    # 2026-11-11). Keep the tag in step with @playwright/test in site/package.json.
+    container: mcr.microsoft.com/playwright:v1.65.1-resolute
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: ./.github/actions/build-site
+
+      - name: End-to-end, accessibility and layout tests (desktop, Pixel, iPhone)
+        run: npm run e2e
+
+      - name: Screenshot baselines (commit any new ones from this artifact)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: screenshots
+          path: site/e2e/__screenshots__
+          if-no-files-found: ignore
+
+  lighthouse:
+    runs-on: ubuntu-latest
+    # For its Chromium (see e2e)
+    container: mcr.microsoft.com/playwright:v1.65.1-resolute
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: ./.github/actions/build-site
+
+      # The container runs as root, where Chrome needs --no-sandbox
+      - name: Lighthouse (mobile, every category 90 or above)
+        run: |
+          CHROME_PATH="$(node -e "console.log(require('playwright').chromium.executablePath())")"
+          export CHROME_PATH
+          npm run lighthouse -- --collect.settings.chromeFlags=--no-sandbox
+
+      - name: Lighthouse reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: lighthouse
+          path: site/.lighthouseci
+          # Or the dot-folder is skipped and a failure leaves no report to read
+          include-hidden-files: true
+          if-no-files-found: ignore
+
+  links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: ./.github/actions/build-site
+
+      - name: Outside links
+        run: npm run check-links
+
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: test
+    needs: [checks, e2e, lighthouse, links]
     runs-on: ubuntu-latest
     permissions:
       pages: write
