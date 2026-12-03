@@ -82,6 +82,10 @@ const MIN_STAR_FILMS = 10;
 const RANKING_ENDS = 10;
 const starRanking = peopleRanking(films, (f) => f.cast.slice(0, STAR_BILLING).map((c) => c.actor), MIN_STAR_FILMS);
 const womenStars = new Set(films.flatMap((f) => f.cast.slice(0, STAR_BILLING).filter((c) => c.gender === 'w').map((c) => c.actor)));
+// Women directors in the ranking: films directed by women pass far more often, so the note says how many there are
+const womenDirectors = new Set(films.flatMap((f) => f.crew?.roles.find((r) => r.label === 'Directed by')?.people.filter((p) => p.gender === 'w').map((p) => p.name) ?? []));
+const rankedWomenDirectors = directorRanking.filter((p) => womenDirectors.has(p.name)).length;
+const mostByAWoman = Math.max(0, ...peopleRanking(films, (f) => f.directors.filter((d) => womenDirectors.has(d)), 1).map((p) => p.films.length));
 const directorTop = rankingEnd(directorRanking, RANKING_ENDS);
 const directorBottom = rankingEnd([...directorRanking].reverse(), RANKING_ENDS);
 // Women and men ranked apart: a woman billed in the top three is already one of the two women the
@@ -618,7 +622,13 @@ const CONTENTS = [
 				<summary>All {directorRanking.length} directors with {MIN_DIRECTOR_FILMS} or more films<FoldMark /></summary>
 				<PeopleRanking people={directorRanking} hrefFor={hubHref.director} />
 			</details>
-			<p class="note">{KEY} One film moves a director a long way. The {RANKING_ENDS} at each end, and anyone tied with the {RANKING_ENDS}th. <a href="/directors/">Every director</a></p>
+			<p class="note">
+				{KEY} One film moves a director a long way. The {RANKING_ENDS} at each end, and anyone tied with the {RANKING_ENDS}th.
+				{rankedWomenDirectors === 0
+					? `All ${directorRanking.length} are men: no woman director has more than ${mostByAWoman} films on the shelf.`
+					: `${rankedWomenDirectors} of the ${directorRanking.length} are women, and films directed by women pass more often (${pct(s.womanDirector.yes.pass, s.womanDirector.yes.films)}%, against ${pct(s.womanDirector.no.pass, s.womanDirector.no.films)}%), so read their places with that in mind.`}
+				<a href="/directors/">Every director</a>
+			</p>
 		</section>
 
 		<section class="section">
