@@ -1,7 +1,8 @@
 // Checks every outside link in dist/ (run after `npm run build`). Share intents
-// are skipped (they need a signed-in user). Sites that refuse automated checks
-// (IMDb answers 403/202 to scripts) or rate-limit them (429, "too many
-// requests": bechdeltest.com after a few deploys in a row) or are briefly
+// are skipped (they need a signed-in user), and so is IMDb, which refuses
+// automated checks (403, 202 or 503 to scripts): it is over half the links,
+// and its answer could never fail the check. Sites that rate-limit (429, "too
+// many requests": bechdeltest.com after a few deploys in a row) or are briefly
 // down (503, "try again later": GitHub, once, on a link that worked a minute
 // later) are reported as unverified, not broken.
 // Exits 1 if any link is broken.
@@ -9,8 +10,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const DIST = new URL('../dist/', import.meta.url).pathname;
-const SKIP = /bsky\.app\/intent|threads\.net\/intent|reddit\.com\/submit|news\.ycombinator\.com\/submitlink|x\.com\/intent|linkedin\.com\/sharing\//;
-const BLOCKS_BOTS = /(^|\.)imdb\.com$/;
+const SKIP = /bsky\.app\/intent|threads\.net\/intent|reddit\.com\/submit|news\.ycombinator\.com\/submitlink|x\.com\/intent|linkedin\.com\/sharing\/|^https?:\/\/(www\.)?imdb\.com\//;
 const TRY_LATER = new Set([429, 503]);
 const OWN_HOST = 'bechdel.joekarlsson.com';
 
@@ -50,13 +50,13 @@ await Promise.all(
 			const result = await check(url);
 			if (result.ok) continue;
 			const line = `${url} (${result.status}) on /${links.get(url)}`;
-			(BLOCKS_BOTS.test(new URL(url).hostname) || TRY_LATER.has(result.status) ? unverified : broken).push(line);
+			(TRY_LATER.has(result.status) ? unverified : broken).push(line);
 		}
 	}),
 );
 
 console.log(`Checked ${links.size} outside links`);
-if (unverified.length) console.log(`Couldn't verify ${unverified.length} on sites that block or rate-limit scripts:\n  ${unverified.slice(0, 5).join('\n  ')}${unverified.length > 5 ? '\n  ...' : ''}`);
+if (unverified.length) console.log(`Couldn't verify ${unverified.length} on sites that rate-limit scripts or were briefly down:\n  ${unverified.slice(0, 5).join('\n  ')}${unverified.length > 5 ? '\n  ...' : ''}`);
 if (broken.length) {
 	console.error(`Broken (${broken.length}):\n  ${broken.join('\n  ')}`);
 	process.exit(1);
