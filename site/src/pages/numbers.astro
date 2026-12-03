@@ -5,7 +5,7 @@ import YearChart from '../components/YearChart.astro';
 import PeopleRanking from '../components/PeopleRanking.astro';
 import Tape from '../components/Tape.astro';
 import FoldMark from '../components/FoldMark.astro';
-import { loadFilms, shelfStats, peopleRanking, hubHref, METHODS_URL, THIN_POOL } from '../lib/films.mjs';
+import { loadFilms, shelfStats, peopleRanking, hubHref, outOf100, METHODS_URL, THIN_POOL } from '../lib/films.mjs';
 
 const films = loadFilms();
 type Film = (typeof films)[number];
@@ -41,17 +41,24 @@ const linesPoints = s.byYear.map((y) => ({
 	average: y.fiveYearWomenLines,
 	says: `${y.year}: ${y.womenLines !== null ? `women have ${percent(y.womenLines)} of the lines in the median film` : filmsIn(y)}. ${fiveYears(y.fiveYearWomenLines)}`,
 }));
-const firstYear = s.byYear[0].year;
 
-// How far the films get: the three rules are cumulative
-const SCORE_NAMES = ['Fewer than two women', 'Two women who never talk', 'They talk, only about a man', 'Passes'];
-const scoreRows = s.scores.map((r) => ({
-	label: SCORE_NAMES[r.score],
-	share: r.films / s.films,
-	value: r.films.toLocaleString('en-US'),
-	aria: `${SCORE_NAMES[r.score]}: ${r.films} films, ${pct(r.films, s.films)}%`,
-	pass: r.score === 3,
-}));
+// Each year chart's title is its finding, worked out from the data so it stays true
+const decadeRates = Object.values(Object.groupBy(films.filter((f) => f.year && f.year >= 1970), (f) => Math.floor(f.year! / 10)))
+	.map((fs) => fs!.filter((f) => f.bechdel.pass).length / fs!.length);
+const risesEveryDecade = decadeRates.every((r, i) => i === 0 || r > decadeRates[i - 1]);
+const passTitle = risesEveryDecade ? 'Since the 1970s, more films pass every decade' : 'How many films pass, year by year';
+const solidLines = s.byYear.filter((y) => y.fiveYearWomenLines !== null && y.fiveYearFilms >= THIN_POOL);
+const linesLow = solidLines.reduce((a, b) => (b.fiveYearWomenLines! < a.fiveYearWomenLines! ? b : a));
+const linesNow = solidLines.at(-1)!;
+const linesTitle = `Women now have ${percent(linesNow.fiveYearWomenLines)} of the lines, up from ${percent(linesLow.fiveYearWomenLines)} in ${linesLow.year}`;
+// Women's share of the lines tops out under half, so its chart runs to 50%: the top line is an even split
+const linesMax = Math.max(0.5, ...s.byYear.map((y) => y.womenLines ?? 0));
+const YEAR_CAPTION = 'Gray dots are single years; the pink line averages five years, dotted where few films are on the shelf.';
+
+// How far the films get, out of 100: the three rules are cumulative. Rounded so the squares add up to 100
+const SCORE_NAMES = ['Have fewer than two women', 'Have two women who never talk to each other', 'Have women who only talk about a man', 'Pass'];
+const counts = outOf100(s.scores.map((r) => r.films));
+const hundred = s.scores.map((r, i) => ({ score: r.score, label: SCORE_NAMES[r.score], count: counts[i] }));
 
 const MIN_DIRECTOR_FILMS = 8;
 const directorRanking = peopleRanking(films, (f) => f.directors, MIN_DIRECTOR_FILMS);
@@ -61,6 +68,8 @@ const STAR_LIST = 10;
 const starRanking = peopleRanking(films, (f) => f.cast.slice(0, 3).map((c) => c.actor), MIN_STAR_FILMS);
 const womenStars = new Set(films.flatMap((f) => f.cast.slice(0, 3).filter((c) => c.gender === 'w').map((c) => c.actor)));
 const starWomen = starRanking.filter((p) => womenStars.has(p.name)).length;
+// Genres sorted best first, so the title names the top and bottom
+const genreTitle = `${s.byGenre[0].label} films pass most often, ${s.byGenre.at(-1)!.label.toLowerCase()} films least`;
 const genreRows: Row[] = s.byGenre.map((g) => ({
 	label: g.label,
 	share: g.pass / g.films,
@@ -88,15 +97,15 @@ const jobRows: Row[] = s.jobs.map((j) => {
 		aria: `${JOB_NAMES[j.label] ?? j.label}: ${n(j.w)} of ${n(known)} credits with a listed gender are women`,
 	};
 });
-const directors = s.jobs.find((j) => j.label === 'Directed by');
-const shooters = s.jobs.find((j) => j.label === 'Shot by');
+// The crew chart's title: the jobs with the fewest and the most women
+const byShare = [...jobRows].sort((a, b) => a.share - b.share);
+const crewTitle = `Women are ${Math.round(byShare[0].share * 100)}% of ${byShare[0].label.toLowerCase()}, and ${Math.round(byShare.at(-1)!.share * 100)}% of ${byShare.at(-1)!.label.toLowerCase()}`;
 const h = s.heard;
 
 // Last words: who has the first and last line
 const lw = s.lastWords;
 type Ends = typeof lw.first;
 const womenOf = (x: Ends) => x.wLead + x.wSide;
-const leadsOf = (x: Ends) => x.wLead + x.mLead;
 const STACK_PARTS = [
 	{ key: 'wLead', css: 'w lead', label: 'Woman, a lead' },
 	{ key: 'wSide', css: 'w side', label: 'Woman, not a lead' },
@@ -176,7 +185,6 @@ const SHELF_ROW = 6;
 
 // The page's sections, for the contents list at the top
 const CONTENTS = [
-	{ id: 'trust-title', label: 'How far to trust these' },
 	{ id: 'time-title', label: 'Year by year' },
 	{ id: 'fail-title', label: 'How far films get' },
 	{ id: 'genre-title', label: 'By genre' },
@@ -188,6 +196,7 @@ const CONTENTS = [
 	{ id: 'stars-title', label: 'By star' },
 	{ id: 'ages-title', label: 'How old the stars were' },
 	{ id: 'money-title', label: 'The money' },
+	{ id: 'trust-title', label: 'How far to trust these' },
 ];
 ---
 
@@ -205,37 +214,20 @@ const CONTENTS = [
 >
 	<div class="page">
 		<h1 class="page-title">The shelf in numbers</h1>
-		<p class="page-lead">{n(s.films)} films. {n(s.pass)} of them pass the Bechdel test, {pct(s.pass, s.films)}%.</p>
+		<p class="page-lead">{n(s.films)} films. <strong class="lead-figure">{pct(s.pass, s.films)}%</strong> pass the Bechdel test.</p>
+		<p class="trust-line">
+			How sure are we? Our parser agrees with bechdeltest.com readers on {pct(s.readers.agree, s.readers.films)}% of films.
+			<a href="#trust-title">How far to trust these</a>
+		</p>
 		<OnThisPage items={CONTENTS} />
 
 		<section class="section">
-			<h2 id="trust-title" class="section-title">How far to trust these</h2>
-			<div class="prose">
-				<p>
-					The scores come from our script parser. Where bechdeltest.com's readers have rated a film, the parser agrees with them on
-					pass or fail for {n(s.readers.agree)} of {n(s.readers.films)} films ({pct(s.readers.agree, s.readers.films)}%). Each film's page
-					shows the readers' score next to ours.
-				</p>
-				<p>
-					The shelf is the scripts we could find online: mostly Hollywood films from the 1980s to the 2010s, many of them action
-					films. It isn't a sample of all films, so read the numbers below as describing this shelf.
-				</p>
-			</div>
-		</section>
-
-		<section class="section">
-			<h2 id="time-title" class="section-title">Year by year</h2>
-			<div class="two">
-				<YearChart title="Films that pass" points={passPoints} />
-				<YearChart title="Women's share of the lines" points={linesPoints} />
-			</div>
-			<p class="note">
-				From the earliest film on the shelf, {firstYear}. Gray dots are years with at least ten films; the pink line pools the five
-				years around each year. It's dashed where those five years have fewer than {THIN_POOL} films, so read it loosely there, and
-				breaks where they have fewer than ten. The share of lines is for the median
-				film, counting lines whose speaker we could place. <a href="/decades/">Decade by decade</a>, with each decade's films.
-			</p>
+			<h2 id="time-title" class="sr-only">Year by year</h2>
+			<YearChart title={passTitle} caption={YEAR_CAPTION} points={passPoints} />
 			<p class="chart-source">{SOURCE}</p>
+			<div class="chart-gap" />
+			<YearChart title={linesTitle} caption={`The median film's share of lines spoken by women; the top line, 50%, would be an even split. ${YEAR_CAPTION}`} points={linesPoints} max={linesMax} />
+			<p class="chart-source">{SOURCE} · <a href="/decades/">Decade by decade</a></p>
 			<details class="table-view">
 				<summary>The numbers by year<FoldMark /></summary>
 				<div class="table-scroll">
@@ -255,24 +247,26 @@ const CONTENTS = [
 		</section>
 
 		<section class="section">
-			<h2 id="fail-title" class="section-title">How far films get</h2>
-			<ul class="hbars wide-labels score-labels">
-				{scoreRows.map((r) => (
-					<li>
-						<div class="hb-row" role="img" aria-label={r.aria}>
-							<span class="hb-label">{r.label}</span>
-							<span class="hb-track"><span class:list={['hb-bar', { fail: !r.pass }]} style={`width: ${(r.share * 100).toFixed(1)}%`} /></span>
-							<span class="hb-value">{r.value}</span>
-						</div>
-					</li>
-				))}
-			</ul>
-			<p class="note">The three rules build on each other, so each film counts once, at the last rule it clears.</p>
+			<h2 id="fail-title" class="section-title chart-title">Out of every 100 films</h2>
+			<div class="hundred">
+				<div class="squares-100" role="img" aria-label={`Out of every 100 films: ${hundred.map((r) => `${r.count} ${r.label.toLowerCase()}`).join(', ')}`}>
+					{hundred.flatMap((r) => Array.from({ length: r.count }, () => <span class:list={['sq', `sq-${r.score}`]} />))}
+				</div>
+				<ul class="hundred-keys">
+					{hundred.map((r) => (
+						<li>
+							<span class:list={['hundred-n', { pass: r.score === 3 }]}>{r.count}</span>
+							<span><span class:list={['sq-key', `sq-${r.score}`]} />{r.label}</span>
+						</li>
+					))}
+				</ul>
+			</div>
+			<p class="note">Each square is about {n(Math.round(s.films / 100))} films. Each film counts once, at the last rule it clears.</p>
 			<p class="chart-source">{SOURCE}</p>
 		</section>
 
 		<section class="section">
-			<h2 id="genre-title" class="section-title">By genre</h2>
+			<h2 id="genre-title" class="section-title chart-title">{genreTitle}</h2>
 			<ul class="hbars wide-labels">
 				{genreRows.map((r) => (
 					<li>
@@ -287,7 +281,7 @@ const CONTENTS = [
 					</li>
 				))}
 			</ul>
-			<p class="note">The line marks the whole shelf, {pct(s.pass, s.films)}%. Most films have more than one genre, so they count in each. Genres with fewer than five films are left out. Open a genre for its films, or see <a href="/genres/">every genre</a>.</p>
+			<p class="note">The white line is the whole shelf, {pct(s.pass, s.films)}%. A film counts in each of its genres. <a href="/genres/">Every genre</a></p>
 			<p class="chart-source">{SOURCE}</p>
 		</section>
 
@@ -491,13 +485,6 @@ const CONTENTS = [
 				{STACK_PARTS.map((p) => <li><span class:list={['swatch', 'stack-swatch', p.css]} />{p.label}</li>)}
 			</ul>
 			<p class="chart-source">{SOURCE}</p>
-			<div class="prose">
-				<p>
-					Leads have the first line in {pct(leadsOf(lw.first), lw.first.films)}% of films and the last in {pct(leadsOf(lw.last), lw.last.films)}%.
-					When a woman has the last line she's a lead {pct(lw.last.wLead, womenOf(lw.last))}% of the time; when a man does, {pct(lw.last.mLead, lw.last.mLead + lw.last.mSide)}%.
-					The character with the most lines closes the film in {pct(lw.ledByWoman.topCloses, lw.ledByWoman.films)}% of films when she's a woman, and {pct(lw.ledByMan.topCloses, lw.ledByMan.films)}% when he's a man.
-				</p>
-			</div>
 
 			<div class="two">
 				<div>
@@ -530,7 +517,7 @@ const CONTENTS = [
 				</div>
 			</div>
 
-			<h3>Pass or fail</h3>
+			<h3 class="chart-title">Films that pass end on a woman's line {pct(lw.pass.w, lw.pass.films)}% of the time; films that fail, {pct(lw.fail.w, lw.fail.films)}%</h3>
 			<ul class="hbars wide-labels">
 				{passRows.map((r) => (
 					<li>
@@ -543,12 +530,6 @@ const CONTENTS = [
 				))}
 			</ul>
 			<p class="chart-source">{SOURCE}</p>
-			<div class="prose">
-				<p>
-					Films that pass the test end on a woman's line {pct(lw.pass.w, lw.pass.films)}% of the time, films that fail {pct(lw.fail.w, lw.fail.films)}%.
-					{pct(lw.bothMen, lw.films)}% of films open and close on a man, {pct(lw.bothWomen, lw.films)}% on a woman.
-				</p>
-			</div>
 
 			<h3>Some last words</h3>
 			<ul class="quotes">
@@ -559,15 +540,12 @@ const CONTENTS = [
 					</li>
 				))}
 			</ul>
-			<p class="note prose">
-				Lines come from each script, which can differ from the film as released. A lead is one of the two characters with the most lines. {n(lw.first.none)} {lw.first.none === 1 ? 'film has' : 'films have'} no clear first line and {n(lw.last.none)} no clear last line, where the script
-				opens or ends on credits, songs or stage directions; they're left out of those counts. Old scanned scripts sometimes leave a stage direction in a quote.
-			</p>
+			<p class="note">From the scripts, which can differ from the films. A lead is one of the two characters with the most lines.</p>
 		</section>
 
 		<section class="section">
 			<h2 id="crew-title" class="section-title">Behind the camera</h2>
-			<h3>Women in each job</h3>
+			<h3 class="chart-title">{crewTitle}</h3>
 			<ul class="hbars wide-labels">
 				{jobRows.map((r) => (
 					<li>
@@ -579,31 +557,41 @@ const CONTENTS = [
 					</li>
 				))}
 			</ul>
+			<p class="note">Credits from TMDB, each person once per film.</p>
 			<p class="chart-source">{SOURCE}</p>
-			<div class="prose">
-				<p>
-					{directors && `Women directed ${n(directors.w)} of the ${n(directors.w + directors.m + directors.nb)} director credits.`}
-					{shooters && shooters.w === 0 && ' None of the films was shot by a woman.'}
-					{` Films with a woman director pass ${n(s.womanDirector.yes.pass)} of ${n(s.womanDirector.yes.films)} times (${pct(s.womanDirector.yes.pass, s.womanDirector.yes.films)}%), the rest ${n(s.womanDirector.no.pass)} of ${n(s.womanDirector.no.films)} (${pct(s.womanDirector.no.pass, s.womanDirector.no.films)}%).`}
-					{` With a woman among the writers, ${n(s.womanWriter.yes.pass)} of ${n(s.womanWriter.yes.films)} pass (${pct(s.womanWriter.yes.pass, s.womanWriter.yes.films)}%), against ${n(s.womanWriter.no.pass)} of ${n(s.womanWriter.no.films)} (${pct(s.womanWriter.no.pass, s.womanWriter.no.films)}%) without.`}
-				</p>
-				<p class="note">
-					Credits come from TMDB, which lists a gender for almost everyone in these jobs but not for much of the wider crew. A person
-					who did a job on several films counts once per film. The gap is a link, not proof of cause. Films directed by women lean
-					toward drama, comedy and romance, but they pass more often within those genres too: {pct(s.womanDirectorDrama.yes.pass, s.womanDirectorDrama.yes.films)}% of dramas
-					directed by a woman pass, against {pct(s.womanDirectorDrama.no.pass, s.womanDirectorDrama.no.films)}% of the rest.
-				</p>
-			</div>
+			<dl class="tiles crew-tiles">
+				<div>
+					<dt>{pct(s.womanDirector.yes.pass, s.womanDirector.yes.films)}%</dt>
+					<dd>of the {n(s.womanDirector.yes.films)} films directed by a woman pass, against {pct(s.womanDirector.no.pass, s.womanDirector.no.films)}% of the rest.</dd>
+				</div>
+				<div>
+					<dt>{pct(s.womanWriter.yes.pass, s.womanWriter.yes.films)}%</dt>
+					<dd>of films with a woman among the writers pass, against {pct(s.womanWriter.no.pass, s.womanWriter.no.films)}% without.</dd>
+				</div>
+			</dl>
+			<p class="note">
+				A link, not proof of cause: films directed by women lean toward drama, comedy and romance, but even among dramas
+				{pct(s.womanDirectorDrama.yes.pass, s.womanDirectorDrama.yes.films)}% of theirs pass, against {pct(s.womanDirectorDrama.no.pass, s.womanDirectorDrama.no.films)}%.
+			</p>
 		</section>
 
 		<section class="section">
 			<h2 id="directors-title" class="section-title">By director</h2>
-			<PeopleRanking people={directorRanking} hrefFor={hubHref.director} />
-			<p class="note">
-				The {directorRanking.length} directors with {MIN_DIRECTOR_FILMS} or more films on the shelf, one square per film. Open a name for
-				the films. Co-directors, like Joel and Ethan Coen, each count the film. With this few films each, one film moves a director a long
-				way. <a href="/directors/">Every director with three or more films</a> has a page.
-			</p>
+			<div class="two">
+				<div>
+					<h3>Most often pass</h3>
+					<PeopleRanking people={directorRanking.slice(0, STAR_LIST)} hrefFor={hubHref.director} />
+				</div>
+				<div>
+					<h3>Least often pass</h3>
+					<PeopleRanking people={directorRanking.slice(-STAR_LIST).reverse()} hrefFor={hubHref.director} />
+				</div>
+			</div>
+			<details class="table-view">
+				<summary>All {directorRanking.length} directors with {MIN_DIRECTOR_FILMS} or more films<FoldMark /></summary>
+				<PeopleRanking people={directorRanking} hrefFor={hubHref.director} />
+			</details>
+			<p class="note">One square per film; one film moves a director a long way. <a href="/directors/">Every director</a></p>
 		</section>
 
 		<section class="section">
@@ -653,6 +641,21 @@ const CONTENTS = [
 				<p class="note">
 					Budgets and worldwide box office from TMDB, not adjusted for inflation, for the {n(s.money.pass.films + s.money.fail.films)}
 					films that have both numbers.
+				</p>
+			</div>
+		</section>
+
+		<section class="section">
+			<h2 id="trust-title" class="section-title">How far to trust these</h2>
+			<div class="prose">
+				<p>
+					The scores come from our script parser. Where bechdeltest.com's readers have rated a film, the parser agrees with them on
+					pass or fail for {n(s.readers.agree)} of {n(s.readers.films)} films ({pct(s.readers.agree, s.readers.films)}%). Each film's page
+					shows the readers' score next to ours.
+				</p>
+				<p>
+					The shelf is the scripts we could find online: mostly Hollywood films from the 1980s to the 2010s, many of them action
+					films. It isn't a sample of all films, so read these numbers as describing this shelf.
 				</p>
 			</div>
 		</section>
@@ -753,6 +756,87 @@ const CONTENTS = [
 		justify-content: space-between;
 		max-width: 480px;
 		margin: var(--space-1) 0 0;
+	}
+	.lead-figure {
+		font-family: var(--poster);
+		font-weight: 400;
+		color: var(--pink);
+		font-size: 1.6em;
+		line-height: 1;
+	}
+	.trust-line {
+		color: var(--muted);
+		font-size: var(--text-small);
+	}
+	.chart-gap {
+		height: var(--section);
+	}
+	/* A title above a chart runs the chart's full width (DECISIONS.md, 2026-12-03) */
+	.chart-title {
+		text-wrap: wrap;
+		max-width: none;
+	}
+	.hundred {
+		display: grid;
+		grid-template-columns: minmax(0, 440px) 1fr;
+		gap: var(--space-6);
+		align-items: center;
+		margin: var(--space-4) 0;
+	}
+	.squares-100 {
+		display: grid;
+		grid-template-columns: repeat(10, 1fr);
+		gap: 6px;
+	}
+	.sq {
+		aspect-ratio: 1;
+		border-radius: 3px;
+	}
+	.sq-0 {
+		background: var(--score-low);
+	}
+	.sq-1 {
+		background: var(--fail);
+	}
+	.sq-2 {
+		background: var(--chalk);
+	}
+	.sq-3 {
+		background: var(--pink);
+	}
+	.hundred-keys {
+		list-style: none;
+		padding: 0;
+		margin: 0;
+		display: grid;
+		gap: var(--space-4);
+	}
+	.hundred-keys li {
+		display: grid;
+		grid-template-columns: 5rem 1fr;
+		align-items: baseline;
+		gap: var(--space-3);
+	}
+	.hundred-n {
+		font-family: var(--poster);
+		font-size: clamp(2.5rem, 5vw, 3.5rem);
+		line-height: 1;
+	}
+	.hundred-n.pass {
+		color: var(--pink);
+	}
+	.sq-key {
+		display: inline-block;
+		width: 0.85em;
+		height: 0.85em;
+		border-radius: 3px;
+		margin-right: var(--space-2);
+		vertical-align: -0.05em;
+	}
+	@media (max-width: 760px) {
+		.hundred {
+			grid-template-columns: 1fr;
+		}
 	}
 	.chart-source {
 		color: var(--muted);

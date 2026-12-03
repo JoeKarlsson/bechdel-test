@@ -16,6 +16,7 @@ import {
 	shelfStats,
 	peopleRanking,
 	screenFrom,
+	outOf100,
 } from '../src/lib/films.mjs';
 
 test('cleanTitle drops a trailing year', () => {
@@ -238,4 +239,11 @@ test('related films share genres first, then director, then era', () => {
 	const me = f('me', ['Drama', 'Thriller'], ['Fincher'], 2014, 1);
 	const films = [me, f('a', ['Comedy'], [], 2014, 2), f('b', ['Drama', 'Thriller'], [], 1980, 3), f('c', ['Crime'], ['Fincher'], 1999, 4), f('d', ['Drama'], [], 2013, 5)];
 	assert.deepEqual(relatedFilms(me, films, 4).map((x) => x.id), ['b', 'd', 'c', 'a']);
+});
+
+test('outOf100 rounds shares so they add up to exactly 100', () => {
+	// 285, 669, 456 and 2,301 films: 7.7, 18.0, 12.3 and 62.0 per 100
+	assert.deepEqual(outOf100([285, 669, 456, 2301]), [8, 18, 12, 62]);
+	// three equal thirds: 33.3 each, one gets the leftover point
+	assert.equal(outOf100([1, 1, 1]).reduce((a, b) => a + b, 0), 100);
 });

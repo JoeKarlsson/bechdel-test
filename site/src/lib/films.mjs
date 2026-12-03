@@ -24,6 +24,22 @@ export const SITEMAP_FILMS = 300;
 // a pool this small swings by 10 points or more
 export const THIN_POOL = 50;
 
+/**
+ * Whole-number shares of 100 that add up to exactly 100: each count's share
+ * rounded down, then the leftover points go to the largest remainders
+ * @param {number[]} counts
+ * @returns {number[]}
+ */
+export function outOf100(counts) {
+	const total = counts.reduce((a, b) => a + b, 0);
+	const exact = counts.map((c) => (c / total) * 100);
+	const shares = exact.map(Math.floor);
+	const missing = 100 - shares.reduce((a, b) => a + b, 0);
+	const byRemainder = exact.map((x, i) => [x - Math.floor(x), i]).sort((a, b) => b[0] - a[0]);
+	for (let k = 0; k < missing; k++) shares[byRemainder[k][1]]++;
+	return shares;
+}
+
 // The page vs screen method and how its flags were checked
 export const METHODS_URL = 'https://github.com/JoeKarlsson/bechdel-test/blob/main/docs/page-vs-screen/METHODS.md';
 

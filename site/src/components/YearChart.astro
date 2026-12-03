@@ -9,11 +9,16 @@ import { THIN_POOL } from '../lib/films.mjs';
 // (scripts/year-chart.ts). The marks are drawn in a 0-100 box stretched to
 // fit; strokes don't scale, so the dots stay round.
 interface Props {
+	/** The finding, as the chart's title */
 	title: string;
+	/** Short note under the chart */
+	caption?: string;
+	/** Top of the scale, a share; the axis always starts at 0 */
+	max?: number;
 	// one per year, every year from the first to the last; null where there are too few films
 	points: { year: number; films: number; pooled: number; value: number | null; average: number | null; says: string }[];
 }
-const { title, points } = Astro.props;
+const { title, caption, points, max = 1 } = Astro.props;
 
 // The readout opens on the latest year with a full year's films, not a year still being added to
 const FULL_YEAR_FILMS = 30;
@@ -22,7 +27,7 @@ const FULL_YEAR_FILMS = 30;
 const first = points[0].year;
 const slots = points.at(-1)!.year - first + 1;
 const x = (year: number) => ((year - first + 0.5) / slots) * 100;
-const y = (v: number) => (1 - v) * 100;
+const y = (v: number) => (1 - v / max) * 100;
 const dots = points.filter((p) => p.value !== null);
 // The line breaks wherever a year's five years hold too few films, and is dashed where they hold few;
 // a dashed run and a solid one share the year where they meet, so the line stays joined
@@ -56,21 +61,34 @@ const averaged = points.filter((p) => p.average !== null);
 const low = averaged.reduce((a, b) => (b.average! < a.average! ? b : a));
 const high = averaged.reduce((a, b) => (b.average! > a.average! ? b : a));
 const pc = (v: number) => `${Math.round(v * 100)}%`;
+// The lowest and highest points of the solid line, marked on the chart
+const solid = averaged.filter((p) => p.pooled >= THIN_POOL);
+const marks = solid.length
+	? [solid.reduce((a, b) => (b.average! < a.average! ? b : a)), solid.reduce((a, b) => (b.average! > a.average! ? b : a))].map((p, i) => ({
+			year: p.year,
+			average: p.average!,
+			below: i === 0,
+		}))
+	: [];
 const summary = `${title}, five years pooled: ${pc(averaged[0].average!)} around ${averaged[0].year} and ${pc(averaged.at(-1)!.average!)} around ${averaged.at(-1)!.year}, lowest ${pc(low.average!)} around ${low.year}, highest ${pc(high.average!)} around ${high.year}.`;
 ---
 
 <figure class="ychart" data-year-chart>
 	<figcaption class="ychart-title">{title}</figcaption>
 	<div class="plot">
-		<span class="tick" style="top: 0%" aria-hidden="true">100%</span>
-		<span class="tick" style="top: 50%" aria-hidden="true">50%</span>
-		<span class="tick" style="top: 100%" aria-hidden="true">0%</span>
+		{[max, max / 2, 0].map((v) => <span class="tick" style={`top: ${y(v)}%`} aria-hidden="true">{Math.round(v * 100)}%</span>)}
 		<p class="sr-only">{summary}</p>
 		<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
 			{[0, 50, 100].map((v) => <line class="grid" x1="0" x2="100" y1={v} y2={v} vector-effect="non-scaling-stroke" />)}
 			{dots.map((p) => <line class="dot" x1={x(p.year)} x2={x(p.year)} y1={y(p.value!)} y2={y(p.value!)} vector-effect="non-scaling-stroke" />)}
 			{segments.map((s) => <polyline class:list={['avg', { thin: s.thin }]} points={s.points} vector-effect="non-scaling-stroke" />)}
+			{marks.map((m) => <line class="mark" x1={x(m.year)} x2={x(m.year)} y1={y(m.average)} y2={y(m.average)} vector-effect="non-scaling-stroke" />)}
 		</svg>
+		{marks.map((m) => (
+			<span class:list={['mark-label', { below: m.below, end: x(m.year) > 80 }]} style={`left: ${x(m.year).toFixed(2)}%; top: ${y(m.average).toFixed(2)}%`} aria-hidden="true">
+				{m.year}: {pc(m.average)}
+			</span>
+		))}
 		<div class="years" role="group" aria-label={`${title}, year by year`}>
 			{points.map((p) => (
 				<button
@@ -88,6 +106,7 @@ const summary = `${title}, five years pooled: ${pc(averaged[0].average!)} around
 		</div>
 	</div>
 	<p class="readout" data-year-readout>{last.says}</p>
+	{caption && <p class="note ychart-caption">{caption}</p>}
 </figure>
 
 <script>
@@ -99,16 +118,18 @@ const summary = `${title}, five years pooled: ${pc(averaged[0].average!)} around
 	.ychart {
 		margin: 0;
 	}
+	/* The title runs the chart's full width (DECISIONS.md, 2026-12-03) */
 	.ychart-title {
 		font-family: var(--poster);
-		font-size: clamp(1.5rem, 3vw, 1.875rem);
-		line-height: 1.1;
+		font-size: clamp(1.75rem, 3.6vw, 2.75rem);
+		line-height: 1.05;
+		text-wrap: wrap;
 		margin-bottom: var(--space-4);
 	}
 	/* Room on the left for the percent ticks and below for the years */
 	.plot {
 		position: relative;
-		height: clamp(180px, 26vw, 240px);
+		height: clamp(240px, 32vw, 420px);
 		margin: 0 0 2.25rem 3.5rem;
 	}
 	.tick {
@@ -179,6 +200,30 @@ const summary = `${title}, five years pooled: ${pc(averaged[0].average!)} around
 		font-size: var(--text-small);
 		line-height: 1;
 		color: var(--muted);
+	}
+	.mark {
+		stroke: var(--pink);
+		stroke-width: 13px;
+		stroke-linecap: round;
+	}
+	.mark-label {
+		position: absolute;
+		transform: translate(-50%, calc(-100% - 0.75rem));
+		font-family: var(--poster);
+		font-size: clamp(1rem, 1.8vw, 1.375rem);
+		line-height: 1;
+		white-space: nowrap;
+		pointer-events: none;
+	}
+	.mark-label.below {
+		transform: translate(-50%, 0.75rem);
+	}
+	.mark-label.end {
+		transform: translate(calc(-100% - 0.5rem), calc(-100% - 0.75rem));
+	}
+	.ychart-caption {
+		max-width: none;
+		margin-top: var(--space-2);
 	}
 	@media (max-width: 30rem) {
 		.xaxis .minor {
