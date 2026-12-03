@@ -25,6 +25,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - uses: ./.github/actions/build-site
 
@@ -69,6 +71,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - uses: ./.github/actions/build-site
 
@@ -96,6 +100,8 @@ jobs:
         shard: [0, 1]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - uses: ./.github/actions/build-site
 
@@ -142,7 +148,9 @@ jobs:
       - name: Live site serves security.txt
         # This job has no checkout, so the default site/ directory doesn't exist
         working-directory: .
-        run: curl --fail --silent --show-error --retry 5 --retry-delay 10 --retry-all-errors -o /dev/null "${{ steps.deployment.outputs.page_url }}.well-known/security.txt"
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: curl --fail --silent --show-error --retry 5 --retry-delay 10 --retry-all-errors -o /dev/null "${PAGE_URL}.well-known/security.txt"
       # The key is public by design: IndexNow checks it against site/public/<key>.txt
       - name: Send changed pages to IndexNow
         uses: JoeKarlsson/.github/indexnow/submit@7efbc74c5aad78d4eb293b6f3d3f9f8bacd05e30
