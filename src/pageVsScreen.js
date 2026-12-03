@@ -155,6 +155,13 @@ const screenScreenplay = (dialogue, screenLines, lineOwner, resolved, unknownAs)
 const rulesOf = score => [score >= 1, score >= 2, score >= 3];
 
 /**
+ * Rule 1 (two named women speak) is about who is in the film, which subtitles
+ * can't change: a screen score of 0 under a page score of 1 or more means the
+ * alignment lost the women's lines, not that they aren't in the film
+ */
+const screenScore = (score, pageScore) => Math.max(score, Math.min(pageScore, 1));
+
+/**
  * @param {object} film
  * @param {string} film.scriptText
  * @param {{scenes: Array}} film.screenplay - from analyzeScriptText
@@ -230,8 +237,8 @@ const compareFilm = ({ scriptText, screenplay, resolved, characters, pageScore, 
 	const pageBechdel = scoreBechdel(screenplay, resolved, characters).bechdelScore;
 	if (pageBechdel !== pageScore) throw new Error(`page score ${pageBechdel} differs from the film's ${pageScore}: re-run npm run analyze for it first`);
 	const strictScreenplay = screenScreenplay(dialogue, screenLines, lineOwner, resolved, 'SOMEONE UNHEARD');
-	const strict = scoreBechdel(strictScreenplay, resolved, characters).bechdelScore;
-	const lenient = scoreBechdel(screenScreenplay(dialogue, screenLines, lineOwner, resolved, 'skip'), resolved, characters).bechdelScore;
+	const strict = screenScore(scoreBechdel(strictScreenplay, resolved, characters).bechdelScore, pageBechdel);
+	const lenient = screenScore(scoreBechdel(screenScreenplay(dialogue, screenLines, lineOwner, resolved, 'skip'), resolved, characters).bechdelScore, pageBechdel);
 	const passes = score => score === 3;
 	const change = passes(strict) !== passes(lenient) ? 'unclear'
 		: passes(pageBechdel) === passes(strict) ? 'same'
@@ -334,4 +341,4 @@ const compareFilm = ({ scriptText, screenplay, resolved, characters, pageScore, 
 	return { record, detail };
 };
 
-module.exports = { compareFilm, draftLabel, eligibleVersions, screenScreenplay, METHOD };
+module.exports = { compareFilm, draftLabel, eligibleVersions, screenScreenplay, screenScore, METHOD };

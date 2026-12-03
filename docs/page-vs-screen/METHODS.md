@@ -173,6 +173,8 @@ Lines with no known speaker are read two ways:
 - **strict**: as an unnamed man, which breaks a conversation between women;
 - **lenient**: as absent.
 
+Rule 1 (two named women speak) comes from the page: a film's cast doesn't change between script and screen, so a screen score of 0 under a page score of 1 or more is raised to 1 (`screenScore`). Before 2026-12-03, 78 films scored 0 on screen this way, Schindler's List among them; none of their verdicts changed.
+
 A verdict differs from the page's only when both readings agree. Otherwise it is reported as *unclear*. Because the same instrument scores both sides, its known errors (80% agreement with bechdeltest.com readers, `npm run eval`) affect page and screen alike.
 
 ### 8.1 Passing conversations in screen time (RQ5)

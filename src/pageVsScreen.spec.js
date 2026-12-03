@@ -1,7 +1,7 @@
 const { parseOpusXml } = require('./opus');
 const { cleanSubtitles } = require('./subtitles');
 const { alignDialogue, normalizeWords } = require('./align');
-const { draftLabel, eligibleVersions, screenScreenplay } = require('./pageVsScreen');
+const { draftLabel, eligibleVersions, screenScreenplay, screenScore } = require('./pageVsScreen');
 const { runTest } = require('./bechdel/score');
 
 describe('parseOpusXml', () => {
@@ -134,5 +134,17 @@ describe('screenScreenplay', () => {
 		const timed = [{ text: 'a', start: 10, end: 12 }, { text: 'b', start: 13, end: 19.5 }];
 		const { clean } = runTest(screenScreenplay(dialogue, timed, [0, 1], resolved, 'skip'), resolved, [], 'w');
 		expect(clean.map(({ lines }) => lines.at(-1).end - lines[0].start)).toEqual([9.5]);
+	});
+});
+
+describe('screenScore', () => {
+	it('keeps rule 1 from the page, since subtitles cannot take women out of the film', () => {
+		expect(screenScore(0, 3)).toBe(1);
+		expect(screenScore(0, 1)).toBe(1);
+		expect(screenScore(2, 3)).toBe(2);
+	});
+
+	it('leaves a film with fewer than two women at 0', () => {
+		expect(screenScore(0, 0)).toBe(0);
 	});
 });
