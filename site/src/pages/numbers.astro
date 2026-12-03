@@ -64,7 +64,8 @@ const MIN_DIRECTOR_FILMS = 8;
 const directorRanking = peopleRanking(films, (f) => f.directors, MIN_DIRECTOR_FILMS);
 // Stars: the top three billed in each film
 const MIN_STAR_FILMS = 10;
-const STAR_LIST = 10;
+// The ten people shown at each end of a director or star ranking
+const RANKING_ENDS = 10;
 const starRanking = peopleRanking(films, (f) => f.cast.slice(0, 3).map((c) => c.actor), MIN_STAR_FILMS);
 const womenStars = new Set(films.flatMap((f) => f.cast.slice(0, 3).filter((c) => c.gender === 'w').map((c) => c.actor)));
 const starWomen = starRanking.filter((p) => womenStars.has(p.name)).length;
@@ -580,11 +581,11 @@ const CONTENTS = [
 			<div class="two">
 				<div>
 					<h3>Most often pass</h3>
-					<PeopleRanking people={directorRanking.slice(0, STAR_LIST)} hrefFor={hubHref.director} />
+					<PeopleRanking people={directorRanking.slice(0, RANKING_ENDS)} hrefFor={hubHref.director} />
 				</div>
 				<div>
 					<h3>Least often pass</h3>
-					<PeopleRanking people={directorRanking.slice(-STAR_LIST).reverse()} hrefFor={hubHref.director} />
+					<PeopleRanking people={directorRanking.slice(-RANKING_ENDS).reverse()} hrefFor={hubHref.director} />
 				</div>
 			</div>
 			<details class="table-view">
@@ -599,11 +600,11 @@ const CONTENTS = [
 			<div class="two">
 				<div>
 					<h3>Most often pass</h3>
-					<PeopleRanking people={starRanking.slice(0, STAR_LIST)} />
+					<PeopleRanking people={starRanking.slice(0, RANKING_ENDS)} />
 				</div>
 				<div>
 					<h3>Least often pass</h3>
-					<PeopleRanking people={starRanking.slice(-STAR_LIST).reverse()} />
+					<PeopleRanking people={starRanking.slice(-RANKING_ENDS).reverse()} />
 				</div>
 			</div>
 			<p class="note">
