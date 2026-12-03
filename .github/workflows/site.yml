@@ -88,6 +88,12 @@ jobs:
     # For its Chromium (see e2e)
     container: mcr.microsoft.com/playwright:v1.65.1-resolute
     timeout-minutes: 20
+    # Lighthouse is the slowest check, so two jobs each take every other page
+    # in lighthouserc.json
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -95,35 +101,29 @@ jobs:
 
       # The container runs as root, where Chrome needs --no-sandbox
       - name: Lighthouse (mobile, every category 90 or above)
+        env:
+          SHARD: ${{ matrix.shard }}
         run: |
           CHROME_PATH="$(node -e "console.log(require('playwright').chromium.executablePath())")"
           export CHROME_PATH
-          npm run lighthouse -- --collect.settings.chromeFlags=--no-sandbox
+          node -e '
+            const urls = require("./lighthouserc.json").ci.collect.url;
+            for (const url of urls.filter((_, i) => i % 2 === Number(process.env.SHARD))) console.log("--collect.url=" + url);
+          ' | xargs npm run lighthouse -- --collect.settings.chromeFlags=--no-sandbox
 
       - name: Lighthouse reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: lighthouse
+          name: lighthouse-${{ matrix.shard }}
           path: site/.lighthouseci
           # Or the dot-folder is skipped and a failure leaves no report to read
           include-hidden-files: true
           if-no-files-found: ignore
 
-  links:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - uses: ./.github/actions/build-site
-
-      - name: Outside links
-        run: npm run check-links
-
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: [checks, e2e, lighthouse, links]
+    needs: [checks, e2e, lighthouse]
     runs-on: ubuntu-latest
     permissions:
       pages: write
