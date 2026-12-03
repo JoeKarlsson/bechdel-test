@@ -215,6 +215,16 @@ test('peopleRanking keeps people with enough films, best pass rate first, passin
 	]);
 });
 
+test('shelfStats splits films by whether a woman is billed in the top three', () => {
+	const film = (pass, genders) => ({
+		year: 2000, genres: [], bechdel: { pass, score: pass ? 3 : 1 }, readers: null, lines: { w: 1, m: 3, unknown: 0 }, crew: null, money: null, ages: [], measures: null, dialogueCount: 0,
+		cast: genders.map((gender, i) => ({ actor: `A${i}`, gender })),
+	});
+	// the woman billed fourth doesn't count
+	const stats = shelfStats([film(true, ['m', 'w']), film(false, ['w']), film(false, ['m', 'm', 'm', 'w']), film(true, [])]);
+	assert.deepEqual(stats.womanStar, { yes: { films: 2, pass: 1 }, no: { films: 2, pass: 1 } });
+});
+
 test('rankingEnd keeps everyone tied with the last person in', () => {
 	const person = (name, pass, films) => ({ name, pass, films: Array.from({ length: films }) });
 	const ranking = [person('A', 9, 10), person('B', 3, 4), person('C', 6, 8), person('D', 3, 6)];

@@ -709,6 +709,7 @@ export function shelfStats(films, { minGroup = 5, minYear = 10 } = {}) {
 		// films directed by women lean toward drama, so the same split within it
 		womanDirectorDrama: split((f) => hasWomanIn(f, 'Directed by'), films.filter((f) => f.genres.includes('Drama'))),
 		womanWriter: split((f) => hasWomanIn(f, 'Written by')),
+		womanStar: split((f) => (f.cast ?? []).slice(0, STAR_BILLING).some((c) => c.gender === 'w')),
 		ages: {
 			films: withAges.length,
 			women: average(withAges.map((f) => meanAge(f, 'w'))),

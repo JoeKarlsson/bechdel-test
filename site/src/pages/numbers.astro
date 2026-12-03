@@ -82,16 +82,15 @@ const MIN_STAR_FILMS = 10;
 const RANKING_ENDS = 10;
 const starRanking = peopleRanking(films, (f) => f.cast.slice(0, STAR_BILLING).map((c) => c.actor), MIN_STAR_FILMS);
 const womenStars = new Set(films.flatMap((f) => f.cast.slice(0, STAR_BILLING).filter((c) => c.gender === 'w').map((c) => c.actor)));
-const starWomen = starRanking.filter((p) => womenStars.has(p.name)).length;
 const directorTop = rankingEnd(directorRanking, RANKING_ENDS);
 const directorBottom = rankingEnd([...directorRanking].reverse(), RANKING_ENDS);
-const starTop = rankingEnd(starRanking, RANKING_ENDS);
-const starBottom = rankingEnd([...starRanking].reverse(), RANKING_ENDS);
-// "all 12 places", "none of the 13", "7 of the 10"
-const womenIn = (people: typeof starRanking) => {
-	const women = people.filter((p) => womenStars.has(p.name)).length;
-	return women === people.length ? `all ${women} places` : women === 0 ? `none of the ${people.length}` : `${women} of the ${people.length} places`;
-};
+// Women and men ranked apart: a woman billed in the top three is already one of the two women the
+// test asks for, so in one list women fill the top and men the bottom, and the ranking says only that
+const menStars = new Set(films.flatMap((f) => f.cast.slice(0, STAR_BILLING).filter((c) => c.gender === 'm').map((c) => c.actor)));
+const starGroups = [
+	{ name: 'Women', ranking: starRanking.filter((p) => womenStars.has(p.name)) },
+	{ name: 'Men', ranking: starRanking.filter((p) => menStars.has(p.name)) },
+].map((g) => ({ ...g, top: rankingEnd(g.ranking, RANKING_ENDS), bottom: rankingEnd([...g.ranking].reverse(), RANKING_ENDS) }));
 const KEY = 'One square per film: pink passes, gray fails.';
 // Genres sorted best first, so the title names the top and bottom
 const genreTitle = `${s.byGenre[0].label} films pass most often, ${s.byGenre.at(-1)!.label.toLowerCase()} films least`;
@@ -624,25 +623,30 @@ const CONTENTS = [
 
 		<section class="section">
 			<h2 id="stars-title" class="section-title">By star</h2>
-			<div class="two">
-				<div>
-					<h3>Most often pass</h3>
-					<PeopleRanking people={starTop} hrefFor={hubHref.star} />
+			<p class="note rank-intro">
+				A woman billed in the top three is already one of the two women the test asks for: films with one pass
+				{pct(s.womanStar.yes.pass, s.womanStar.yes.films)}% of the time, against {pct(s.womanStar.no.pass, s.womanStar.no.films)}% without.
+				So women and men are ranked apart, each against their own.
+			</p>
+			{starGroups.map((g) => (
+				<div class="two star-group">
+					<div>
+						<h3>{g.name}: most often pass</h3>
+						<PeopleRanking people={g.top} hrefFor={hubHref.star} />
+					</div>
+					<div>
+						<h3>{g.name}: least often pass</h3>
+						<PeopleRanking people={g.bottom} hrefFor={hubHref.star} />
+					</div>
 				</div>
-				<div>
-					<h3>Least often pass</h3>
-					<PeopleRanking people={starBottom} hrefFor={hubHref.star} />
-				</div>
-			</div>
+			))}
 			<details class="table-view">
 				<summary>All {starRanking.length} stars with {MIN_STAR_FILMS} or more films<FoldMark /></summary>
 				<PeopleRanking people={starRanking} hrefFor={hubHref.star} />
 			</details>
 			<p class="note">
-				{KEY} Of the {starRanking.length} actors billed in the top three of {MIN_STAR_FILMS} or more films on the shelf, {starWomen} are women.
-				A woman billed that high is already one of the two women the test asks for, so women hold {womenIn(starTop)} at the top
-				and {womenIn(starBottom)} at the bottom. The {RANKING_ENDS} at each end, and anyone tied with the {RANKING_ENDS}th.
-				<a href="/stars/">Every star</a>
+				{KEY} The {starRanking.length} actors billed in the top three of {MIN_STAR_FILMS} or more films on the shelf: {starGroups[0].ranking.length} women and
+				{starGroups[1].ranking.length} men. The {RANKING_ENDS} at each end, and anyone tied with the {RANKING_ENDS}th. <a href="/stars/">Every star</a>
 			</p>
 		</section>
 
@@ -885,6 +889,9 @@ const CONTENTS = [
 	/* The best-known films whose verdict changes, as a row of tapes */
 	.shelf-row {
 		margin-bottom: var(--space-3);
+	}
+	.star-group + .star-group {
+		margin-top: var(--space-6);
 	}
 	.two {
 		display: grid;
