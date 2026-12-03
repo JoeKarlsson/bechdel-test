@@ -667,7 +667,15 @@ export function shelfStats(films, { minGroup = 5, minYear = 10 } = {}) {
 	return {
 		...rate(films),
 		pageVsScreen,
-		readers: { films: rated.length, agree: rated.filter((f) => f.bechdel.pass === (f.readers.score === 3)).length },
+		// where readers rated a film: how often each side says pass, and which way they disagree
+		readers: {
+			films: rated.length,
+			agree: rated.filter((f) => f.bechdel.pass === (f.readers.score === 3)).length,
+			parserPass: rated.filter((f) => f.bechdel.pass).length,
+			readersPass: rated.filter((f) => f.readers.score === 3).length,
+			onlyParserPasses: rated.filter((f) => f.bechdel.pass && f.readers.score !== 3).length,
+			onlyReadersPass: rated.filter((f) => !f.bechdel.pass && f.readers.score === 3).length,
+		},
 		byYear,
 		byGenre,
 		scores: [0, 1, 2, 3].map((score) => ({ score, films: films.filter((f) => f.bechdel.score === score).length })),
@@ -732,6 +740,18 @@ export function peopleRanking(films, namesOf, minFilms) {
 				.sort((a, b) => b.pass - a.pass || (a.year ?? 0) - (b.year ?? 0)),
 		}))
 		.sort((a, b) => b.pass / b.films.length - a.pass / a.films.length || b.films.length - a.films.length || a.name.localeCompare(b.name));
+}
+
+/**
+ * The first `count` of a ranking, plus anyone tied with the last of them, so
+ * a cut never splits people with the same pass rate. Reverse the ranking
+ * first for the bottom end.
+ */
+export function rankingEnd(ranking, count) {
+	const rateOf = (p) => p.pass / p.films.length;
+	const cut = ranking[count - 1];
+	if (!cut) return ranking;
+	return ranking.filter((p, i) => i < count || rateOf(p) === rateOf(cut));
 }
 
 /**

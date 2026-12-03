@@ -9,7 +9,7 @@ const directors = [...hubs(loadFilms()).directors].sort((a, b) => surname(a.key)
 
 <HubIndex
 	title="Directors and the Bechdel test"
-	lead={`Every director with ${HUB_MIN_FILMS.director} or more films on the shelf, by surname, with how many of their films pass.`}
+	lead={`All ${directors.length} directors with ${HUB_MIN_FILMS.director} or more films on the shelf, by surname, with how many of their films pass.`}
 	description={`How often films by ${directors.length} directors pass the Bechdel test, each with a page of their films.`}
 	rows={directors.map((d) => ({ ...d, label: d.key }))}
 	plain

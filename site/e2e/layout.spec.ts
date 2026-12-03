@@ -104,7 +104,7 @@ test("a chart's axis-end labels reach the chart's right edge", async ({ page }, 
 	for (const gap of gaps) expect(Math.abs(gap)).toBeLessThan(4);
 });
 
-test('year-chart axis labels never overlap, down to 320px', async ({ page }, info) => {
+test('year-chart axis labels keep 8px apart, down to 320px', async ({ page }, info) => {
 	test.skip(info.project.name !== 'desktop', 'Runs once; it sets its own widths');
 	for (const width of [1280, 390, 320]) {
 		await page.setViewportSize({ width, height: 800 });
@@ -112,7 +112,7 @@ test('year-chart axis labels never overlap, down to 320px', async ({ page }, inf
 		const overlaps = await page.evaluate(() =>
 			[...document.querySelectorAll('.ychart .xaxis')].flatMap((axis) => {
 				const boxes = [...axis.querySelectorAll('span')].filter((s) => s.offsetParent !== null).map((s) => s.getBoundingClientRect());
-				return boxes.slice(1).filter((b, i) => b.left < boxes[i].right).map((b) => Math.round(b.left));
+				return boxes.slice(1).filter((b, i) => b.left - boxes[i].right < 8).map((b) => Math.round(b.left));
 			}),
 		);
 		expect(overlaps, `at ${width}px`).toEqual([]);
@@ -132,4 +132,43 @@ test('a hub page title fits its column, even beside the posters', async ({ page 
 		});
 		expect(overrun, `at ${width}px`).toBeLessThanOrEqual(0);
 	}
+});
+
+test('the year charts quote only the points they mark, in the title and for screen readers', async ({ page }, info) => {
+	test.skip(info.project.name !== 'desktop', 'Measured at one viewport');
+	await page.goto('/numbers/');
+	const charts = await page.evaluate(() =>
+		[...document.querySelectorAll('.ychart')].map((chart) => ({
+			title: chart.querySelector('.ychart-title')!.textContent!,
+			summary: chart.querySelector('.sr-only')!.textContent!,
+			marks: [...chart.querySelectorAll('.mark-label')].map((m) => m.textContent!.trim()),
+		})),
+	);
+	expect(charts.length).toBeGreaterThan(0);
+	for (const chart of charts) {
+		const marked = chart.marks.flatMap((m) => m.split(': '));
+		// percentages and "around <year>", not a decade like "the 1970s"
+		for (const value of chart.title.match(/\d+%|(?<=around )\d{4}/g) ?? []) expect(marked, chart.title).toContain(value);
+		for (const mark of chart.marks) {
+			const [year, value] = mark.split(': ');
+			expect(chart.summary).toContain(`${value} around ${year}`);
+		}
+	}
+});
+
+test('bar chart values stay inside their row on a 320px phone', async ({ page }, info) => {
+	test.skip(info.project.name !== 'desktop', 'Runs once; it sets its own width');
+	await page.setViewportSize({ width: 320, height: 800 });
+	await page.goto('/numbers/');
+	const overruns = await page.evaluate(() =>
+		[...document.querySelectorAll('.hb-value')]
+			.filter((v) => {
+				// the text, which can run out of its box
+				const text = document.createRange();
+				text.selectNodeContents(v);
+				return text.getBoundingClientRect().right > v.closest('.hbars')!.getBoundingClientRect().right + 0.5;
+			})
+			.map((v) => v.textContent),
+	);
+	expect(overruns).toEqual([]);
 });

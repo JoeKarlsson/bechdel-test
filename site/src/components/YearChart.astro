@@ -53,13 +53,10 @@ for (const p of points) {
 	run.push(at);
 }
 close();
-// A label every ten years, every other one dropped on phones
+// A label every ten years: every 20 on phones, every 40 on the narrowest
 const decades = Array.from({ length: Math.floor(points.at(-1)!.year / 10) - Math.ceil(first / 10) + 1 }, (_, i) => (Math.ceil(first / 10) + i) * 10);
 const last = [...points].reverse().find((p) => p.films >= FULL_YEAR_FILMS && p.value !== null) ?? dots.at(-1)!;
-// The trend in words, for screen readers: where the line starts and ends, and its low and high
 const averaged = points.filter((p) => p.average !== null);
-const low = averaged.reduce((a, b) => (b.average! < a.average! ? b : a));
-const high = averaged.reduce((a, b) => (b.average! > a.average! ? b : a));
 const pc = (v: number) => `${Math.round(v * 100)}%`;
 // The lowest and highest points of the solid line, marked on the chart
 const solid = averaged.filter((p) => p.pooled >= THIN_POOL);
@@ -70,7 +67,8 @@ const marks = solid.length
 			below: i === 0,
 		}))
 	: [];
-const summary = `${title}, five years pooled: ${pc(averaged[0].average!)} around ${averaged[0].year} and ${pc(averaged.at(-1)!.average!)} around ${averaged.at(-1)!.year}, lowest ${pc(low.average!)} around ${low.year}, highest ${pc(high.average!)} around ${high.year}.`;
+// The trend in words, for screen readers: where the line starts and ends, and the low and high the chart marks
+const summary = `${title}, five years pooled: ${pc(averaged[0].average!)} around ${averaged[0].year} and ${pc(averaged.at(-1)!.average!)} around ${averaged.at(-1)!.year}${marks.length ? `, lowest ${pc(marks[0].average)} around ${marks[0].year}, highest ${pc(marks[1].average)} around ${marks[1].year}` : ''}.`;
 ---
 
 <figure class="ychart" data-year-chart>
@@ -102,7 +100,7 @@ const summary = `${title}, five years pooled: ${pc(averaged[0].average!)} around
 			))}
 		</div>
 		<div class="xaxis" aria-hidden="true">
-			{decades.map((year) => <span class:list={{ minor: (year / 10) % 2 === 1 }} style={`left: ${x(year).toFixed(2)}%`}>{year}</span>)}
+			{decades.map((year) => <span class:list={{ minor: (year / 10) % 2 === 1, narrow: (year / 10) % 4 !== 2 }} style={`left: ${x(year).toFixed(2)}%`}>{year}</span>)}
 		</div>
 	</div>
 	<p class="readout" data-year-readout>{last.says}</p>
@@ -227,6 +225,11 @@ const summary = `${title}, five years pooled: ${pc(averaged[0].average!)} around
 	}
 	@media (max-width: 30rem) {
 		.xaxis .minor {
+			display: none;
+		}
+	}
+	@media (max-width: 22.5rem) {
+		.xaxis .narrow {
 			display: none;
 		}
 	}

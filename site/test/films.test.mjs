@@ -17,6 +17,7 @@ import {
 	peopleRanking,
 	screenFrom,
 	outOf100,
+	rankingEnd,
 } from '../src/lib/films.mjs';
 
 test('cleanTitle drops a trailing year', () => {
@@ -106,6 +107,14 @@ test('shelfStats groups by genre, and compares films with and without women in k
 	assert.deepEqual(stats.womanDirector, { yes: { films: 1, pass: 1 }, no: { films: 3, pass: 1 } });
 	assert.deepEqual(stats.jobs, [{ label: 'Directed by', w: 1, m: 2, nb: 0, unknown: 0, films: 3 }]);
 	assert.deepEqual(stats.money, { pass: { films: 1, multiple: 5 }, fail: { films: 1, multiple: 3 } });
+});
+
+test('shelfStats says which way the parser and the readers disagree', () => {
+	const film = (pass, readers) => ({
+		year: 2000, genres: [], bechdel: { pass, score: pass ? 3 : 1 }, readers: readers === null ? null : { score: readers }, lines: { w: 1, m: 3, unknown: 0 }, crew: null, money: null, ages: [], measures: null, dialogueCount: 0,
+	});
+	const stats = shelfStats([film(true, 3), film(true, 1), film(true, 2), film(false, 3), film(false, 0), film(true, null)]);
+	assert.deepEqual(stats.readers, { films: 5, agree: 2, parserPass: 3, readersPass: 2, onlyParserPasses: 2, onlyReadersPass: 1 });
 });
 
 test('screenFrom turns a page vs screen record into shares, and keeps why a film was left out', () => {
@@ -204,6 +213,14 @@ test('peopleRanking keeps people with enough films, best pass rate first, passin
 		['Bo', 2, ['b', 'c']],
 		['Ann', 1, ['b', 'a']],
 	]);
+});
+
+test('rankingEnd keeps everyone tied with the last person in', () => {
+	const person = (name, pass, films) => ({ name, pass, films: Array.from({ length: films }) });
+	const ranking = [person('A', 9, 10), person('B', 3, 4), person('C', 6, 8), person('D', 3, 6)];
+	assert.deepEqual(rankingEnd(ranking, 2).map((p) => p.name), ['A', 'B', 'C']);
+	assert.deepEqual(rankingEnd(ranking, 1).map((p) => p.name), ['A']);
+	assert.deepEqual(rankingEnd(ranking, 9).map((p) => p.name), ['A', 'B', 'C', 'D']);
 });
 
 test('aiModelOf names the model that wrote an analysis', () => {

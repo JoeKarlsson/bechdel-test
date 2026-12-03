@@ -9,7 +9,7 @@ const stars = [...hubs(loadFilms()).stars].sort((a, b) => surname(a.key).localeC
 
 <HubIndex
 	title="Stars and the Bechdel test"
-	lead={`Every actor billed in the top ${STAR_BILLING} of ${HUB_MIN_FILMS.star} or more films on the shelf, by surname, with how many of their films pass.`}
+	lead={`All ${stars.length.toLocaleString('en-US')} actors billed in the top ${STAR_BILLING} of at least ${HUB_MIN_FILMS.star} films on the shelf, by surname, with how many of their films pass.`}
 	description={`How often films starring ${stars.length.toLocaleString('en-US')} actors pass the Bechdel test, each with a page of their films.`}
 	rows={stars.map((d) => ({ ...d, label: d.key }))}
 	plain
