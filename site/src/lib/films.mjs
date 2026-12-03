@@ -20,6 +20,13 @@ const SEARCH_RANK_FILE = resolve(process.cwd(), '../data/search-rank.json');
 // Console shows most of the listed films indexed (scripts/analytics/gsc.py index).
 export const SITEMAP_FILMS = 300;
 
+// Under this many films in its five years, a year chart's pooled line is dashed:
+// a pool this small swings by 10 points or more
+export const THIN_POOL = 50;
+
+// The page vs screen method and how its flags were checked
+export const METHODS_URL = 'https://github.com/JoeKarlsson/bechdel-test/blob/main/docs/page-vs-screen/METHODS.md';
+
 // Every model that has written a film's AI analysis, keyed by the id the
 // analyzer stores as enhancedAnalytics.aiModel (src/aiAnalyzer.js). Analyses
 // from before 2026-11-06 store none: Claude 3.5 Haiku wrote all of those.
@@ -512,9 +519,10 @@ export const SHELF_JOBS = ['Directed by', 'Written by', 'Produced by', 'Shot by'
 /**
  * The whole shelf in numbers: pass rates by year and genre, how far films get,
  * who gets heard, who made the films, the cast's ages and the money. Genres
- * with fewer than `minGroup` films and years with fewer than `minYear` films
- * are left out. Each year also carries the figure for the five years around
- * it, all films pooled.
+ * with fewer than `minGroup` films are left out. Every year from the earliest
+ * film to the latest is listed; its own share is null under `minYear` films,
+ * and so is the figure for the five years around it (all films pooled) when
+ * those five years hold fewer than `minYear` films.
  */
 export function shelfStats(films, { minGroup = 5, minYear = 10 } = {}) {
 	const genres = new Map();
@@ -533,7 +541,7 @@ export function shelfStats(films, { minGroup = 5, minYear = 10 } = {}) {
 		const count = (g) => people.filter((p) => p.gender === g).length;
 		return { label, w: count('w'), m: count('m'), nb: count('nb'), unknown: count(null), films: films.filter((f) => f.crew?.roles.some((g) => g.label === label)).length };
 	}).filter((j) => j.w + j.m + j.nb > 0);
-	const split = (test) => ({ yes: rate(films.filter(test)), no: rate(films.filter((f) => !test(f))) });
+	const split = (test, among = films) => ({ yes: rate(among.filter(test)), no: rate(among.filter((f) => !test(f))) });
 
 	// Last words: who has each film's first and last line
 	const withEnds = films.filter((f) => f.bookends);
@@ -570,16 +578,23 @@ export function shelfStats(films, { minGroup = 5, minYear = 10 } = {}) {
 	for (const f of films) if (f.year) years.set(f.year, [...(years.get(f.year) ?? []), f]);
 	const around = (y) => films.filter((f) => f.year && Math.abs(f.year - y) <= 2);
 	const share = (r) => r.pass / r.films;
-	const byYear = [...years]
-		.sort((a, b) => a[0] - b[0])
-		.filter(([, fs]) => fs.length >= minYear)
-		.map(([year, fs]) => ({
+	const yearSpan = years.size ? [Math.min(...years.keys()), Math.max(...years.keys())] : [0, -1];
+	const byYear = Array.from({ length: yearSpan[1] - yearSpan[0] + 1 }, (_, i) => {
+		const year = yearSpan[0] + i;
+		const fs = years.get(year) ?? [];
+		const pooled = around(year);
+		const enough = fs.length >= minYear;
+		const pooledEnough = pooled.length >= minYear;
+		return {
 			year,
 			...rate(fs),
-			fiveYearPass: share(rate(around(year))),
-			womenLines: median(fs.map(womenLineShare).filter((x) => x !== null)),
-			fiveYearWomenLines: median(around(year).map(womenLineShare).filter((x) => x !== null)),
-		}));
+			shown: enough,
+			fiveYearFilms: pooled.length,
+			fiveYearPass: pooledEnough ? share(rate(pooled)) : null,
+			womenLines: enough ? median(fs.map(womenLineShare).filter((x) => x !== null)) : null,
+			fiveYearWomenLines: pooledEnough ? median(pooled.map(womenLineShare).filter((x) => x !== null)) : null,
+		};
+	});
 
 	// Page vs screen: films compared with their subtitles (data/screen)
 	const compared = films.filter((f) => f.screen && !f.screen.excluded);
@@ -663,6 +678,8 @@ export function shelfStats(films, { minGroup = 5, minYear = 10 } = {}) {
 		},
 		jobs,
 		womanDirector: split((f) => hasWomanIn(f, 'Directed by')),
+		// films directed by women lean toward drama, so the same split within it
+		womanDirectorDrama: split((f) => hasWomanIn(f, 'Directed by'), films.filter((f) => f.genres.includes('Drama'))),
 		womanWriter: split((f) => hasWomanIn(f, 'Written by')),
 		ages: {
 			films: withAges.length,

@@ -4,7 +4,7 @@ import FoldMark from '../../components/FoldMark.astro';
 import ShareLinks from '../../components/ShareLinks.astro';
 import Tape from '../../components/Tape.astro';
 import Term from '../../components/Term.astro';
-import { loadFilms, relatedLists, hubs, hubHref, CUT_RATE_MIN_LINES, CONVERSATION_MIN_LINES } from '../../lib/films.mjs';
+import { loadFilms, relatedLists, hubs, hubHref, CUT_RATE_MIN_LINES, CONVERSATION_MIN_LINES, METHODS_URL } from '../../lib/films.mjs';
 import { posterFor, backdropFor } from '../../lib/images';
 
 export function getStaticPaths() {
@@ -62,7 +62,9 @@ const screen = film.screen;
 const onScreen = screen && !screen.excluded ? screen : null;
 const percent = (x: number) => `${Math.round(x * 100)}%`;
 const screenScore = onScreen ? (onScreen.bechdel.low === onScreen.bechdel.high ? `${onScreen.bechdel.low}` : `${onScreen.bechdel.low} or ${onScreen.bechdel.high}`) : '';
-const screenTag = onScreen ? ({ same: 'agree', unclear: 'none' } as Record<string, string>)[onScreen.bechdel.change] ?? 'disagree' : null;
+// A different verdict on screen is a flag, not a finding: most don't hold up when checked (METHODS.md section 6.2)
+const screenTag = onScreen ? (onScreen.bechdel.change === 'same' ? 'agree' : 'none') : null;
+const screenTagText = onScreen ? ({ same: 'Agree', unclear: 'Unclear' } as Record<string, string>)[onScreen.bechdel.change] ?? 'Flagged' : null;
 // Each rule on screen: yes, no, or unclear when the two readings of unattributed lines differ
 const draftWords: Record<string, string> = { shooting: 'a shooting draft', early: 'an early draft', unknown: 'a draft of unknown date', transcript: 'a transcript' };
 const clock = (seconds: number) => `${Math.floor(seconds / 3600)}:${String(Math.floor((seconds % 3600) / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
@@ -394,11 +396,16 @@ const credit = [
 					{
 						onScreen && (
 							<p>
-								<strong class:list={['tag', screenTag]}>{screenTag === 'agree' ? 'Agree' : screenTag === 'none' ? 'Unclear' : 'Disagree'}</strong>{' '}
+								<strong class:list={['tag', screenTag]}>{screenTagText}</strong>{' '}
 								<a href="#ex-screen-body">What's said on screen</a>, from the film's subtitles,
 								{onScreen.bechdel.change === 'unclear'
 									? ` scores ${screenScore} out of 3, depending on who says the lines that aren't in the script.`
-									: ` scores ${screenScore} out of 3${screenTag === 'agree' ? '' : `, so on screen it ${bechdel.pass ? 'fails' : 'passes'}`}${onScreen.passing ? `, on ${duration(onScreen.passing.seconds)} of women talking to each other` : ''}.`}
+									: ` scores ${screenScore} out of 3${screenTag === 'agree' ? '' : `, so it may ${bechdel.pass ? 'fail' : 'pass'} on screen`}${onScreen.passing ? `, on ${duration(onScreen.passing.seconds)} of women talking to each other` : ''}.`}
+								{screenTagText === 'Flagged' && (
+									<>
+										{' '}Most flags like this don't hold up when checked. <a href={METHODS_URL} rel="noopener noreferrer" target="_blank" aria-label="How we checked (opens in a new tab)">How we checked</a>
+									</>
+								)}
 							</p>
 						)
 					}
@@ -826,8 +833,8 @@ const credit = [
 													{onScreen.bechdel.change === 'unclear'
 														? "On screen the result depends on who says the lines that aren't in the script."
 														: bechdel.pass
-															? `On screen it stops at rule ${onScreen.bechdel.high + 1}: ${ruleNames[onScreen.bechdel.high].toLowerCase()}.`
-															: 'On screen it passes all three rules.'}
+															? `Flagged: on screen it may stop at rule ${onScreen.bechdel.high + 1}, ${ruleNames[onScreen.bechdel.high].toLowerCase()}.`
+															: 'Flagged: on screen it may pass all three rules.'}
 												</p>
 											)}
 
@@ -967,7 +974,10 @@ const credit = [
 										<div class="age-row">
 											<p class="age-label">{r.label}</p>
 											<div class="age-line" role="img" aria-label={`${r.label}: ${r.people.map((p) => `${p.actor}, ${p.age}`).join('; ')}`}>
-												{r.people.map((p) => <span class:list={['dot', r.key]} style={`left: ${((p.age / ageMax) * 100).toFixed(1)}%`} />)}
+												{r.people.map((p, i) => (
+													// people the same age stack up, so every one gets a dot
+													<span class:list={['dot', r.key]} style={`left: ${((p.age / ageMax) * 100).toFixed(1)}%; --stack: ${r.people.slice(0, i).filter((q) => q.age === p.age).length}`} />
+												))}
 											</div>
 											<p class="note">{r.people.map((p) => `${p.actor} ${p.age}`).join(', ')}</p>
 										</div>
@@ -1967,9 +1977,11 @@ const credit = [
 		background: var(--chalk);
 		border-radius: 0 0 3px 3px;
 	}
+	/* The ends of a chart's axis span the chart, not the .note reading width */
 	.axis-ends {
 		display: flex;
 		justify-content: space-between;
+		max-width: none;
 		margin-top: var(--space-2);
 	}
 	.readout {
@@ -2452,13 +2464,13 @@ const credit = [
 	}
 	.age-line {
 		position: relative;
-		height: 1.5rem;
+		min-height: 1.5rem;
 		margin: var(--space-2) 0;
 		border-bottom: 2px solid var(--plank);
 	}
 	.dot {
 		position: absolute;
-		bottom: -7px;
+		bottom: calc(-7px + var(--stack, 0) * 14px);
 		width: 12px;
 		height: 12px;
 		margin-left: -6px;

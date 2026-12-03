@@ -111,7 +111,8 @@ const n = (x: number) => x.toLocaleString('en-US');
 				<div class="paper">
 					<h3>The script</h3>
 					<p>
-						We start from each film's shooting script, from the Internet Movie Script Database. A parser reads it scene by
+						We start from a script of the film, from the Internet Movie Script Database. Most don't say which draft they
+						are, and some are early drafts. A parser reads it scene by
 						scene and gives every line to the character who says it. The cast list tells us which characters are women.
 					</p>
 				</div>
@@ -128,7 +129,8 @@ const n = (x: number) => x.toLocaleString('en-US');
 					<p>
 						A script is a plan, and lines get cut or made up on set. We line <span class="how-n">{n(pageVsScreen.films)}</span>
 						scripts up with their films' subtitles and run the test again on what's said.
-						<span class="how-n">{screenFlips}%</span> of films get a different verdict on screen.
+						<span class="how-n">{screenFlips}%</span> of films are flagged for a different verdict on screen, and
+						checks suggest about a third of those flags hold up.
 					</p>
 				</div>
 			</div>

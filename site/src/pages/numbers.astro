@@ -5,10 +5,14 @@ import YearChart from '../components/YearChart.astro';
 import PeopleRanking from '../components/PeopleRanking.astro';
 import Tape from '../components/Tape.astro';
 import FoldMark from '../components/FoldMark.astro';
-import { loadFilms, shelfStats, peopleRanking, hubHref } from '../lib/films.mjs';
+import { loadFilms, shelfStats, peopleRanking, hubHref, METHODS_URL, THIN_POOL } from '../lib/films.mjs';
 
 const films = loadFilms();
+type Film = (typeof films)[number];
 const s = shelfStats(films);
+const ext = { rel: 'noopener noreferrer', target: '_blank' } as const;
+// Under each chart, so a screenshot of one still says where it's from
+const SOURCE = `Bechdel Script Test · ${films.length.toLocaleString('en-US')} film scripts found online · bechdel.joekarlsson.com`;
 
 // Counts over 999 get a thousands comma, like the rest of the site
 const n = (x: number) => x.toLocaleString('en-US');
@@ -18,20 +22,25 @@ const times = (x: number | null) => (x === null ? '?' : `${x.toFixed(1)} times`)
 
 // Every chart on the page is one bar per row on a 0-100% track
 type Row = { label: string; share: number; value: string; aria: string };
+// A year with too few films gets no dot of its own, but still says what it has
+const filmsIn = (y: (typeof s.byYear)[number]) => (y.films === 0 ? 'no films' : `${n(y.films)} ${y.films === 1 ? 'film' : 'films'}, too few to show alone`);
+const fiveYears = (v: number | null) => (v === null ? 'Too few films in the five years around it.' : `Five years around it: ${percent(v)}.`);
 const passPoints = s.byYear.map((y) => ({
 	year: y.year,
-	value: y.pass / y.films,
+	films: y.films,
+	pooled: y.fiveYearFilms,
+	value: y.shown ? y.pass / y.films : null,
 	average: y.fiveYearPass,
-	says: `${y.year}: ${n(y.pass)} of ${n(y.films)} films pass (${pct(y.pass, y.films)}%). Five years around it: ${percent(y.fiveYearPass)}.`,
+	says: `${y.year}: ${y.shown ? `${n(y.pass)} of ${n(y.films)} films pass (${pct(y.pass, y.films)}%)` : filmsIn(y)}. ${fiveYears(y.fiveYearPass)}`,
 }));
-const linesPoints = s.byYear
-	.filter((y) => y.womenLines !== null)
-	.map((y) => ({
-		year: y.year,
-		value: y.womenLines!,
-		average: y.fiveYearWomenLines!,
-		says: `${y.year}: women have ${percent(y.womenLines)} of the lines in the median film. Five years around it: ${percent(y.fiveYearWomenLines)}.`,
-	}));
+const linesPoints = s.byYear.map((y) => ({
+	year: y.year,
+	films: y.films,
+	pooled: y.fiveYearFilms,
+	value: y.womenLines,
+	average: y.fiveYearWomenLines,
+	says: `${y.year}: ${y.womenLines !== null ? `women have ${percent(y.womenLines)} of the lines in the median film` : filmsIn(y)}. ${fiveYears(y.fiveYearWomenLines)}`,
+}));
 const firstYear = s.byYear[0].year;
 
 // How far the films get: the three rules are cumulative
@@ -55,8 +64,8 @@ const starWomen = starRanking.filter((p) => womenStars.has(p.name)).length;
 const genreRows: Row[] = s.byGenre.map((g) => ({
 	label: g.label,
 	share: g.pass / g.films,
-	value: `${n(g.pass)} of ${n(g.films)}`,
-	aria: `${g.label}: ${n(g.pass)} of ${n(g.films)} films pass`,
+	value: `${pct(g.pass, g.films)}% of ${n(g.films)}`,
+	aria: `${g.label}: ${n(g.pass)} of ${n(g.films)} films pass (${pct(g.pass, g.films)}%)`,
 	href: hubHref.genre(g.label),
 }));
 const JOB_NAMES: Record<string, string> = {
@@ -90,9 +99,9 @@ const womenOf = (x: Ends) => x.wLead + x.wSide;
 const leadsOf = (x: Ends) => x.wLead + x.mLead;
 const STACK_PARTS = [
 	{ key: 'wLead', css: 'w lead', label: 'Woman, a lead' },
-	{ key: 'wSide', css: 'w side', label: 'Woman, side character' },
+	{ key: 'wSide', css: 'w side', label: 'Woman, not a lead' },
 	{ key: 'mLead', css: 'm lead', label: 'Man, a lead' },
-	{ key: 'mSide', css: 'm side', label: 'Man, side character' },
+	{ key: 'mSide', css: 'm side', label: 'Man, not a lead' },
 	{ key: 'unknown', css: 'unknown', label: 'Gender not known: narrators, voices, crowds' },
 ] as const;
 const stackRows = (['first', 'last'] as const).map((end) => ({
@@ -112,8 +121,11 @@ const passRows: Row[] = [
 	{ label: 'Passes', ...lw.pass },
 	{ label: 'Fails', ...lw.fail },
 ].map((r) => ({ label: r.label, share: r.w / r.films, value: `${pct(r.w, r.films)}%`, aria: `Films that ${r.label.toLowerCase().replace(/s$/, '')}: ${n(r.w)} of ${n(r.films)} end on a woman's line` }));
-// The best-rated films' last lines, three said by women and three by men
-const byRating = films.filter((f) => f.bookends?.last && f.imdbRating !== null).sort((a, b) => b.imdbRating! - a.imdbRating!);
+// The best-rated films' last lines, three said by women and three by men, only from scripts
+// known to be shooting drafts: an early draft's last line may not be the film's
+const byRating = films
+	.filter((f) => f.bookends?.last && f.imdbRating !== null && f.screen?.draft === 'shooting' && !f.earlyDraft)
+	.sort((a, b) => b.imdbRating! - a.imdbRating!);
 const lastOf = (gender: 'w' | 'm') => byRating.filter((f) => f.bookends!.last!.gender === gender).slice(0, 3);
 const quotes = lastOf('w').flatMap((f, i) => [f, lastOf('m')[i]]).filter(Boolean);
 
@@ -121,7 +133,7 @@ const quotes = lastOf('w').flatMap((f, i) => [f, lastOf('m')[i]]).filter(Boolean
 const ps = s.pageVsScreen;
 const DRAFT_NAMES: Record<string, string> = { shooting: 'Shooting drafts', early: 'Early drafts', unknown: 'Drafts of unknown date' };
 const draftRows: Row[] = ps.byDraft.map((d) => ({
-	label: DRAFT_NAMES[d.draft],
+	label: `${DRAFT_NAMES[d.draft]} (${n(d.films)})`,
 	share: d.survival ?? 0,
 	value: percent(d.survival),
 	aria: `${DRAFT_NAMES[d.draft]}: in the median film, ${percent(d.survival)} of the script's words are heard (${d.films} films)`,
@@ -153,6 +165,12 @@ const cutRows = [
 	{ label: 'Two men talking', share: ps.conversations.m.conversation, men: true },
 	{ label: "Men's other lines", share: ps.conversations.m.other, men: true },
 ].map((r) => ({ ...r, share: r.share ?? 0, value: percent(r.share), aria: `${r.label}: ${percent(r.share)} cut in the median film` }));
+// The finding in words: is talk between women cut more than women's other lines?
+const cutGap = (ps.conversations.w.conversation ?? 0) - (ps.conversations.w.other ?? 0);
+const cutFinding =
+	Math.abs(cutGap) < 0.05
+		? "Talk between two women is cut about as often as women's other lines."
+		: `Talk between two women is cut ${cutGap > 0 ? 'more' : 'less'} often than women's other lines.`;
 // the best-known films whose verdict changes, as tapes
 const SHELF_ROW = 6;
 
@@ -212,10 +230,12 @@ const CONTENTS = [
 				<YearChart title="Women's share of the lines" points={linesPoints} />
 			</div>
 			<p class="note">
-				Gray dots are single years; the pink line pools the five years around each one. The share of lines is for the median film,
-				counting lines whose speaker we could place. Years with fewer than ten films on the shelf, all of them before {firstYear}, are
-				left out. <a href="/decades/">Decade by decade</a>, with each decade's films.
+				From the earliest film on the shelf, {firstYear}. Gray dots are years with at least ten films; the pink line pools the five
+				years around each year. It's dashed where those five years have fewer than {THIN_POOL} films, so read it loosely there, and
+				breaks where they have fewer than ten. The share of lines is for the median
+				film, counting lines whose speaker we could place. <a href="/decades/">Decade by decade</a>, with each decade's films.
 			</p>
+			<p class="chart-source">{SOURCE}</p>
 			<details class="table-view">
 				<summary>The numbers by year<FoldMark /></summary>
 				<div class="table-scroll">
@@ -225,8 +245,8 @@ const CONTENTS = [
 						<tr><th scope="col">Year</th><th scope="col">Films</th><th scope="col">Pass</th><th scope="col">Women's lines</th></tr>
 					</thead>
 					<tbody>
-						{s.byYear.map((y) => (
-							<tr><th scope="row">{y.year}</th><td>{y.films}</td><td>{y.pass} ({pct(y.pass, y.films)}%)</td><td>{percent(y.womenLines)}</td></tr>
+						{s.byYear.filter((y) => y.films > 0).map((y) => (
+							<tr><th scope="row">{y.year}</th><td>{y.films}</td><td>{y.pass} ({pct(y.pass, y.films)}%)</td><td>{y.womenLines === null ? '—' : percent(y.womenLines)}</td></tr>
 						))}
 					</tbody>
 				</table>
@@ -248,6 +268,7 @@ const CONTENTS = [
 				))}
 			</ul>
 			<p class="note">The three rules build on each other, so each film counts once, at the last rule it clears.</p>
+			<p class="chart-source">{SOURCE}</p>
 		</section>
 
 		<section class="section">
@@ -257,13 +278,17 @@ const CONTENTS = [
 					<li>
 						<a class="hb-row hub-row" href={r.href} aria-label={r.aria}>
 							<span class="hb-label">{r.label}</span>
-							<span class="hb-track">{r.share > 0 && <span class="hb-bar" style={`width: ${(r.share * 100).toFixed(1)}%`} />}</span>
+							<span class="hb-track">
+								{r.share > 0 && <span class="hb-bar" style={`width: ${(r.share * 100).toFixed(1)}%`} />}
+								<span class="hb-ref" style={`left: ${pct(s.pass, s.films)}%`} />
+							</span>
 							<span class="hb-value">{r.value}</span>
 						</a>
 					</li>
 				))}
 			</ul>
-			<p class="note">Most films have more than one genre, so they count in each. Genres with fewer than five films are left out. Open a genre for its films, or see <a href="/genres/">every genre</a>.</p>
+			<p class="note">The line marks the whole shelf, {pct(s.pass, s.films)}%. Most films have more than one genre, so they count in each. Genres with fewer than five films are left out. Open a genre for its films, or see <a href="/genres/">every genre</a>.</p>
+			<p class="chart-source">{SOURCE}</p>
 		</section>
 
 		<section class="section">
@@ -299,14 +324,14 @@ const CONTENTS = [
 						</div>
 						<div>
 							<dt>{Math.round(ps.passing.seconds!)} seconds</dt>
-							<dd>of women talking to each other is enough to pass</dd>
+							<dd>of women talking to each other, in all, in the median film that passes on screen</dd>
 						</div>
 						<div>
 							<dt>{percent((ps.passToFail.length + ps.failToPass.length) / ps.films)}</dt>
-							<dd>of films get a different verdict on screen</dd>
+							<dd>of films are flagged for a different verdict on screen. Checks suggest about a third of those flags hold up.</dd>
 						</div>
 					</dl>
-					<p class="note">The first two are for the median film.</p>
+					<p class="note">The first two are for the median film. <a href={METHODS_URL} {...ext}>How we checked the flags</a></p>
 
 					<h3>The verdict on screen</h3>
 					<ul class="flows">
@@ -322,9 +347,10 @@ const CONTENTS = [
 					</ul>
 					<ul class="legend small">
 						<li><span class="swatch flow-swatch same" />Same verdict</li>
-						<li><span class="swatch flow-swatch flip" />Different verdict</li>
+						<li><span class="swatch flow-swatch flip" />Flagged for a different verdict</li>
 						<li><span class="swatch flow-swatch unclear" />Depends on who says lines that aren't in the script</li>
 					</ul>
+					<p class="chart-source">{SOURCE}</p>
 
 					<div class="two">
 						<div>
@@ -333,7 +359,11 @@ const CONTENTS = [
 								{ps.survivalBins.map((c) => <span class="column" style={`height: ${((c / survivalMax) * 100).toFixed(1)}%`} />)}
 							</div>
 							<p class="note axis-ends"><span>0%</span><span>50%</span><span>100%</span></p>
-							<p class="note">Films, by share of the script's words heard on screen</p>
+							<p class="note">
+								Films, by share of the script's words heard on screen. Subtitles shorten some lines: when we listened to 99 lines we'd
+								marked cut or changed, about 1 in 10 were said as written.
+							</p>
+							<p class="chart-source">{SOURCE}</p>
 						</div>
 						<div>
 							<h3>How long the passing talk lasts</h3>
@@ -349,12 +379,14 @@ const CONTENTS = [
 								))}
 							</ul>
 							<p class="note">Films that pass on screen, by how long women talk to each other in all</p>
+							<p class="chart-source">{SOURCE}</p>
 						</div>
 					</div>
 
 					<div class="two">
 						<div>
 							<h3>Which lines get cut</h3>
+							<p>{cutFinding}</p>
 							<ul class="hbars wide-labels">
 								{cutRows.map((r) => (
 									<li>
@@ -366,7 +398,11 @@ const CONTENTS = [
 									</li>
 								))}
 							</ul>
-							<p class="note">Share of each kind of line cut, in the median film</p>
+							<p class="note">
+								Share of each kind of line cut, in the median film. Each pair comes from its own films: {n(ps.conversations.w.films)} with
+								enough of both kinds of women's lines, {n(ps.conversations.m.films)} with enough of men's.
+							</p>
+							<p class="chart-source">{SOURCE}</p>
 						</div>
 						{draftRows.length > 1 && (
 							<div>
@@ -382,29 +418,40 @@ const CONTENTS = [
 										</li>
 									))}
 								</ul>
+								<p class="note">Films in brackets. In the median film, the share of the script's words heard.</p>
+								<p class="chart-source">{SOURCE}</p>
 							</div>
 						)}
 					</div>
 
 					{[
-						{ title: 'Passes on the page, fails on screen', list: ps.passToFail },
-						{ title: 'Fails on the page, passes on screen', list: ps.failToPass },
-					].map(({ title, list }) => list.length > 0 && (
+						{ title: 'Flagged: passes on the page, may fail on screen', list: ps.passToFail, readersSay: 'fail', agrees: (f: Film) => f.readers!.score < 3 },
+						{ title: 'Flagged: fails on the page, may pass on screen', list: ps.failToPass, readersSay: 'pass', agrees: (f: Film) => f.readers!.score === 3 },
+					].map(({ title, list, readersSay, agrees }) => {
+						// Only flags bechdeltest.com readers back up go on show: most flags don't hold up
+						const shown = list.filter((f) => f.readers && !f.readers.dubious && agrees(f)).slice(0, SHELF_ROW);
+						return list.length > 0 && (
 						<>
 							<h3>{title}</h3>
-							<ul class="shelf-row poster-grid">
-								{list.slice(0, SHELF_ROW).map((film) => <Tape film={film} />)}
-							</ul>
-							{list.length > SHELF_ROW && (
+							{shown.length > 0 && (
+								<>
+									<ul class="shelf-row poster-grid">
+										{shown.map((film) => <Tape film={film} />)}
+									</ul>
+									<p class="note">Shown: flagged films that bechdeltest.com readers also {readersSay}.</p>
+								</>
+							)}
+							{list.length > 0 && (
 								<details class="table-view">
-									<summary>All {n(list.length)} films<FoldMark /></summary>
+									<summary>All {n(list.length)} flagged films<FoldMark /></summary>
 									<ul class="film-list">
 										{[...list].sort((a, b) => a.title.localeCompare(b.title)).map((f) => <li><a href={`/films/${f.slug}/`}>{f.title}</a> ({f.year})</li>)}
 									</ul>
 								</details>
 							)}
 						</>
-					))}
+						);
+					})}
 					<p class="note">
 						Left out: {ps.excluded.map((x) => `${n(x.films)} because ${x.reason}`).join('; ')}.
 					</p>
@@ -417,7 +464,7 @@ const CONTENTS = [
 			<dl class="tiles">
 				<div>
 					<dt>{pct(womenOf(lw.last), lw.last.films)}%</dt>
-					<dd>of films end on a woman's line. Women speak {percent(lw.womenLineShare)} of all the lines.</dd>
+					<dd>of films end on a woman's line. Counting every line on the shelf together, women speak {percent(lw.womenLineShare)} of them.</dd>
 				</div>
 				<div>
 					<dt>{pct(womenOf(lw.first), lw.first.films)}%</dt>
@@ -443,6 +490,7 @@ const CONTENTS = [
 			<ul class="legend">
 				{STACK_PARTS.map((p) => <li><span class:list={['swatch', 'stack-swatch', p.css]} />{p.label}</li>)}
 			</ul>
+			<p class="chart-source">{SOURCE}</p>
 			<div class="prose">
 				<p>
 					Leads have the first line in {pct(leadsOf(lw.first), lw.first.films)}% of films and the last in {pct(leadsOf(lw.last), lw.last.films)}%.
@@ -494,6 +542,7 @@ const CONTENTS = [
 					</li>
 				))}
 			</ul>
+			<p class="chart-source">{SOURCE}</p>
 			<div class="prose">
 				<p>
 					Films that pass the test end on a woman's line {pct(lw.pass.w, lw.pass.films)}% of the time, films that fail {pct(lw.fail.w, lw.fail.films)}%.
@@ -506,7 +555,7 @@ const CONTENTS = [
 				{quotes.map((f) => (
 					<li class={f.bookends!.last!.gender!}>
 						<q>{f.bookends!.last!.text}</q>
-						<p class="note">{f.bookends!.last!.name}, {f.bookends!.last!.lead ? 'a lead' : 'side character'}, in <a href={`/films/${f.slug}/`}>{f.title} ({f.year})</a></p>
+						<p class="note">{f.bookends!.last!.name}, {f.bookends!.last!.lead ? 'a lead' : 'not a lead'}, in <a href={`/films/${f.slug}/`}>{f.title} ({f.year})</a></p>
 					</li>
 				))}
 			</ul>
@@ -530,6 +579,7 @@ const CONTENTS = [
 					</li>
 				))}
 			</ul>
+			<p class="chart-source">{SOURCE}</p>
 			<div class="prose">
 				<p>
 					{directors && `Women directed ${n(directors.w)} of the ${n(directors.w + directors.m + directors.nb)} director credits.`}
@@ -539,8 +589,9 @@ const CONTENTS = [
 				</p>
 				<p class="note">
 					Credits come from TMDB, which lists a gender for almost everyone in these jobs but not for much of the wider crew. A person
-					who did a job on several films counts once per film. With only {n(s.womanDirector.yes.films)} films directed by a woman on the
-					shelf, that gap could be chance.
+					who did a job on several films counts once per film. The gap is a link, not proof of cause. Films directed by women lean
+					toward drama, comedy and romance, but they pass more often within those genres too: {pct(s.womanDirectorDrama.yes.pass, s.womanDirectorDrama.yes.films)}% of dramas
+					directed by a woman pass, against {pct(s.womanDirectorDrama.no.pass, s.womanDirectorDrama.no.films)}% of the rest.
 				</p>
 			</div>
 		</section>
@@ -702,6 +753,11 @@ const CONTENTS = [
 		justify-content: space-between;
 		max-width: 480px;
 		margin: var(--space-1) 0 0;
+	}
+	.chart-source {
+		color: var(--muted);
+		font-size: var(--text-small);
+		margin: var(--space-2) 0 0;
 	}
 	/* The best-known films whose verdict changes, as a row of tapes */
 	.shelf-row {

@@ -1,22 +1,62 @@
 ---
-// One measure year by year on a 0-100% scale: a gray dot per year and a pink
-// line for the five years around it. Each year is a button over the plot, so
-// hover, tap or the arrow keys put that year's numbers in the readout below
+import { THIN_POOL } from '../lib/films.mjs';
+
+// One measure year by year on a 0-100% scale, from the earliest film on the
+// shelf: a gray dot per year with enough films and a pink line for the five
+// years around it, dashed where those years hold few films and broken where
+// they hold too few. Each year is a button over the plot, so hover, tap or
+// the arrow keys put that year's numbers in the readout below
 // (scripts/year-chart.ts). The marks are drawn in a 0-100 box stretched to
 // fit; strokes don't scale, so the dots stay round.
 interface Props {
 	title: string;
-	points: { year: number; value: number; average: number; says: string }[];
+	// one per year, every year from the first to the last; null where there are too few films
+	points: { year: number; films: number; pooled: number; value: number | null; average: number | null; says: string }[];
 }
 const { title, points } = Astro.props;
+
+// The readout opens on the latest year with a full year's films, not a year still being added to
+const FULL_YEAR_FILMS = 30;
+
 
 const first = points[0].year;
 const slots = points.at(-1)!.year - first + 1;
 const x = (year: number) => ((year - first + 0.5) / slots) * 100;
 const y = (v: number) => (1 - v) * 100;
-const line = points.map((p) => `${x(p.year).toFixed(2)},${y(p.average).toFixed(2)}`).join(' ');
-const decades = points.filter((p) => p.year % 10 === 0);
-const last = points.at(-1)!;
+const dots = points.filter((p) => p.value !== null);
+// The line breaks wherever a year's five years hold too few films, and is dashed where they hold few;
+// a dashed run and a solid one share the year where they meet, so the line stays joined
+const segments: { points: string; thin: boolean }[] = [];
+let run: string[] = [];
+let thin = false;
+const close = () => {
+	if (run.length > 1) segments.push({ points: run.join(' '), thin });
+};
+for (const p of points) {
+	if (p.average === null) {
+		close();
+		run = [];
+		continue;
+	}
+	const at = `${x(p.year).toFixed(2)},${y(p.average).toFixed(2)}`;
+	const isThin = p.pooled < THIN_POOL;
+	if (run.length && isThin !== thin) {
+		close();
+		run = [run.at(-1)!];
+	}
+	thin = isThin;
+	run.push(at);
+}
+close();
+// A label every ten years, every other one dropped on phones
+const decades = Array.from({ length: Math.floor(points.at(-1)!.year / 10) - Math.ceil(first / 10) + 1 }, (_, i) => (Math.ceil(first / 10) + i) * 10);
+const last = [...points].reverse().find((p) => p.films >= FULL_YEAR_FILMS && p.value !== null) ?? dots.at(-1)!;
+// The trend in words, for screen readers: where the line starts and ends, and its low and high
+const averaged = points.filter((p) => p.average !== null);
+const low = averaged.reduce((a, b) => (b.average! < a.average! ? b : a));
+const high = averaged.reduce((a, b) => (b.average! > a.average! ? b : a));
+const pc = (v: number) => `${Math.round(v * 100)}%`;
+const summary = `${title}, five years pooled: ${pc(averaged[0].average!)} around ${averaged[0].year} and ${pc(averaged.at(-1)!.average!)} around ${averaged.at(-1)!.year}, lowest ${pc(low.average!)} around ${low.year}, highest ${pc(high.average!)} around ${high.year}.`;
 ---
 
 <figure class="ychart" data-year-chart>
@@ -25,10 +65,11 @@ const last = points.at(-1)!;
 		<span class="tick" style="top: 0%" aria-hidden="true">100%</span>
 		<span class="tick" style="top: 50%" aria-hidden="true">50%</span>
 		<span class="tick" style="top: 100%" aria-hidden="true">0%</span>
+		<p class="sr-only">{summary}</p>
 		<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
 			{[0, 50, 100].map((v) => <line class="grid" x1="0" x2="100" y1={v} y2={v} vector-effect="non-scaling-stroke" />)}
-			{points.map((p) => <line class="dot" x1={x(p.year)} x2={x(p.year)} y1={y(p.value)} y2={y(p.value)} vector-effect="non-scaling-stroke" />)}
-			<polyline class="avg" points={line} vector-effect="non-scaling-stroke" />
+			{dots.map((p) => <line class="dot" x1={x(p.year)} x2={x(p.year)} y1={y(p.value!)} y2={y(p.value!)} vector-effect="non-scaling-stroke" />)}
+			{segments.map((s) => <polyline class:list={['avg', { thin: s.thin }]} points={s.points} vector-effect="non-scaling-stroke" />)}
 		</svg>
 		<div class="years" role="group" aria-label={`${title}, year by year`}>
 			{points.map((p) => (
@@ -43,7 +84,7 @@ const last = points.at(-1)!;
 			))}
 		</div>
 		<div class="xaxis" aria-hidden="true">
-			{decades.map((p) => <span style={`left: ${x(p.year).toFixed(2)}%`}>{p.year}</span>)}
+			{decades.map((year) => <span class:list={{ minor: (year / 10) % 2 === 1 }} style={`left: ${x(year).toFixed(2)}%`}>{year}</span>)}
 		</div>
 	</div>
 	<p class="readout" data-year-readout>{last.says}</p>
@@ -101,6 +142,9 @@ const last = points.at(-1)!;
 		stroke-linejoin: round;
 		stroke-linecap: round;
 	}
+	.avg.thin {
+		stroke-dasharray: 2 6;
+	}
 	.years {
 		position: absolute;
 		inset: 0;
@@ -135,6 +179,11 @@ const last = points.at(-1)!;
 		font-size: var(--text-small);
 		line-height: 1;
 		color: var(--muted);
+	}
+	@media (max-width: 30rem) {
+		.xaxis .minor {
+			display: none;
+		}
 	}
 	.readout {
 		min-height: 2.6em;

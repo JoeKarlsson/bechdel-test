@@ -5,7 +5,7 @@ import Base from '../layouts/Base.astro';
 import Scribble from '../components/Scribble.astro';
 import theRule from '../assets/about/the-rule-excerpt.jpg';
 import alisonBechdel from '../assets/about/alison-bechdel.jpg';
-import { loadFilms } from '../lib/films.mjs';
+import { loadFilms, METHODS_URL } from '../lib/films.mjs';
 
 const ext = { rel: 'noopener noreferrer', target: '_blank' } as const;
 // The statement's numbers follow the shelf, the way the footer's do
@@ -126,7 +126,7 @@ const CONTENTS = [
 					<li class="step paper">
 						<span class="step-n">1</span>
 						<h3>The script</h3>
-						<p>We start from the film's shooting script, from the Internet Movie Script Database.</p>
+						<p>We start from a script of the film, from the Internet Movie Script Database. Most don't say which draft they are.</p>
 					</li>
 					<li class="arrow" aria-hidden="true"><Scribble kind="arrow" class="down" /></li>
 					<li class="step paper">
@@ -184,7 +184,7 @@ const CONTENTS = [
 				Most films have several sets of subtitles. We use up to nine, and a word counts as heard when most of them have it.
 			</p>
 			<figure class="accuracy">
-				<figcaption class="note">How often each label is right, checked against 800 labelled lines from 20 films</figcaption>
+				<figcaption class="note">How often each label is right, checked on 400 labelled lines from 10 films held back for testing</figcaption>
 				<ul class="hbars wide-labels">
 					{ACCURACY.map((r) => (
 						<li>
@@ -197,7 +197,8 @@ const CONTENTS = [
 					))}
 				</ul>
 				<p class="note">
-					<a href="https://github.com/JoeKarlsson/bechdel-test/blob/main/docs/page-vs-screen/METHODS.md" {...ext}>The full method and its accuracy</a>
+					A second check by hand agreed less often: on 49 of 76 script lines.
+					<a href={METHODS_URL} {...ext}>The full method and its accuracy</a>
 				</p>
 			</figure>
 			<h3>Where it can be wrong</h3>
@@ -206,7 +207,10 @@ const CONTENTS = [
 					"Not in the script" means not in the words of this draft. An ad-lib, a later rewrite and a reshoot look the same,
 					and so does a line said in new words, which is about a third of them.
 				</li>
-				<li>Subtitlers shorten long lines, which can look like a cut. We haven't measured how often.</li>
+				<li>
+					Subtitlers shorten long lines, which can look like a cut. When we listened to 99 lines we'd marked cut or changed,
+					about 1 in 10 were said as written; the subtitles had only shortened them.
+				</li>
 				<li>Some scripts online were typed up from the finished film. They match it by design, so we leave them out.</li>
 			</ul>
 

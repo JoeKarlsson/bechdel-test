@@ -1,6 +1,7 @@
 ---
 // The list of genre, decade or director hubs, each with its pass rate as a bar
 import Base from '../layouts/Base.astro';
+import { loadFilms } from '../lib/films.mjs';
 
 interface Props {
 	title: string;
@@ -13,6 +14,10 @@ interface Props {
 
 const { title, lead, description, rows, plain = false } = Astro.props;
 const n = (x: number) => x.toLocaleString('en-US');
+const pct = (part: number, whole: number) => Math.round((part / whole) * 100);
+// The whole shelf's pass rate, drawn on every track for comparison
+const shelf = loadFilms();
+const shelfPass = pct(shelf.filter((f) => f.bechdel.pass).length, shelf.length);
 ---
 
 <Base
@@ -44,14 +49,15 @@ const n = (x: number) => x.toLocaleString('en-US');
 							<a class="hb-label" href={r.href}>{r.label}</a>
 							<span class="hb-track" aria-hidden="true">
 								{r.pass > 0 && <span class="hb-bar" style={`width: ${((r.pass / r.films.length) * 100).toFixed(1)}%`} />}
+								<span class="hb-ref" style={`left: ${shelfPass}%`} />
 							</span>
-							<span class="hb-value">{n(r.pass)} of {n(r.films.length)}</span>
+							<span class="hb-value">{pct(r.pass, r.films.length)}% of {n(r.films.length)}</span>
 						</li>
 					))}
 				</ul>
 			)
 		}
-		{!plain && <p class="note">Each bar is the share of that group's films that pass.</p>}
+		{!plain && <p class="note">Each bar is the share of that group's films that pass. The line marks the whole shelf, {shelfPass}%.</p>}
 	</div>
 </Base>
 

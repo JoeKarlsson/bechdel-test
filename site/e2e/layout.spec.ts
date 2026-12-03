@@ -86,3 +86,35 @@ test('at 2560px, everything but the film hero stays in the centered column', asy
 	}
 	expect(wide).toEqual([]);
 });
+
+test("a chart's axis-end labels reach the chart's right edge", async ({ page }, info) => {
+	test.skip(info.project.name !== 'desktop', 'Measured at one viewport');
+	// A long film, so the timeline and page vs screen strips run the full exhibit width
+	await page.goto('/films/schindler-s-list-1994/');
+	const gaps = await page.evaluate(() =>
+		[...document.querySelectorAll<HTMLElement>('.axis-ends')]
+			.filter((ends) => ends.offsetParent !== null)
+			.map((ends) => {
+				// the labels sit right under their chart, so the last one ends where the chart does
+				const chart = ends.previousElementSibling!.getBoundingClientRect();
+				return Math.round(chart.right - ends.lastElementChild!.getBoundingClientRect().right);
+			}),
+	);
+	expect(gaps.length).toBeGreaterThan(0);
+	for (const gap of gaps) expect(Math.abs(gap)).toBeLessThan(4);
+});
+
+test('year-chart axis labels never overlap, down to 320px', async ({ page }, info) => {
+	test.skip(info.project.name !== 'desktop', 'Runs once; it sets its own widths');
+	for (const width of [1280, 390, 320]) {
+		await page.setViewportSize({ width, height: 800 });
+		await page.goto('/numbers/');
+		const overlaps = await page.evaluate(() =>
+			[...document.querySelectorAll('.ychart .xaxis')].flatMap((axis) => {
+				const boxes = [...axis.querySelectorAll('span')].filter((s) => s.offsetParent !== null).map((s) => s.getBoundingClientRect());
+				return boxes.slice(1).filter((b, i) => b.left < boxes[i].right).map((b) => Math.round(b.left));
+			}),
+		);
+		expect(overlaps, `at ${width}px`).toEqual([]);
+	}
+});

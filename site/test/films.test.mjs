@@ -151,12 +151,17 @@ test('screenFrom turns a page vs screen record into shares, and keeps why a film
 	assert.deepEqual(stats.pageVsScreen.conversations.m, { films: 2, conversation: 0.1, other: 0.1 });
 });
 
-test('shelfStats gives each year with enough films its own rate and the five years around it', () => {
+test('shelfStats lists every year from the first film, with a share only where there are enough films', () => {
 	const film = (year, pass, w) => ({ year, genres: [], bechdel: { pass, score: pass ? 3 : 0 }, readers: null, lines: { w, m: 4 - w, unknown: 0 }, crew: null, money: null, ages: [], measures: null, dialogueCount: 0 });
 	const films = [film(2000, true, 1), film(2000, false, 1), film(2002, true, 3), film(2003, false, 2), film(2010, true, 2)];
 	const { byYear } = shelfStats(films, { minYear: 2 });
+	assert.deepEqual(byYear.map((y) => y.year), [2000, 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010]);
 	// Only 2000 has two films; its five years pool 1998 to 2002
-	assert.deepEqual(byYear, [{ year: 2000, films: 2, pass: 1, fiveYearPass: 2 / 3, womenLines: 0.25, fiveYearWomenLines: 0.25 }]);
+	assert.deepEqual(byYear[0], { year: 2000, films: 2, pass: 1, shown: true, fiveYearFilms: 3, fiveYearPass: 2 / 3, womenLines: 0.25, fiveYearWomenLines: 0.25 });
+	// 2002 has one film, too few alone, but its five years (2000 to 2004) pool four
+	assert.deepEqual(byYear[2], { year: 2002, films: 1, pass: 1, shown: false, fiveYearFilms: 4, fiveYearPass: 2 / 4, womenLines: null, fiveYearWomenLines: 0.375 });
+	// 2007's five years hold no film, so the line breaks there
+	assert.equal(byYear[7].fiveYearPass, null);
 });
 
 test('bookendsFrom names who has the first and last line, and keeps a missing one null', () => {
