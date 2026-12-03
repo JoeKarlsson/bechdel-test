@@ -5,9 +5,9 @@ name: Site
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'data/**', '.github/workflows/site.yml', '.github/actions/build-site/**']
+    paths: ['site/**', 'data/**', '.github/workflows/site.yml', '.github/actions/build-site/**', '.nvmrc']
   pull_request:
-    paths: ['site/**', 'data/**', '.github/workflows/site.yml', '.github/actions/build-site/**']
+    paths: ['site/**', 'data/**', '.github/workflows/site.yml', '.github/actions/build-site/**', '.nvmrc']
   workflow_dispatch:
 
 permissions:
