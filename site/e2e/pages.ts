@@ -15,6 +15,8 @@ export const PAGE_TYPES = {
 	'a decade': '/decades/1990s/',
 	directors: '/directors/',
 	'a director': '/directors/greta-gerwig/',
+	stars: '/stars/',
+	'a star': '/stars/meryl-streep/',
 	about: '/about/',
 	'case study': '/case-study/',
 	privacy: '/privacy/',

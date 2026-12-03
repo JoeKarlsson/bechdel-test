@@ -2,12 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { hubs, relatedLists, genreAdjective } from '../src/lib/films.mjs';
 
-const film = (id, { genres = [], directors = [], year = 2000, pass = false, popularity = 1 } = {}) => ({
+const film = (id, { genres = [], directors = [], cast = [], year = 2000, pass = false, popularity = 1 } = {}) => ({
 	id,
 	slug: id,
 	title: id,
 	genres,
 	directors,
+	cast: cast.map((actor) => ({ actor })),
 	year,
 	popularity,
 	bechdel: { pass },
@@ -30,6 +31,21 @@ test('hubs group by genre, decade and director, and skip small groups', () => {
 	assert.deepEqual(directors.map((h) => [h.href, h.films.map((f) => f.id)]), [['/directors/j-j-abrams/', ['b', 'c', 'a']]]);
 	assert.equal(genreAdjective('Sci-Fi'), 'science fiction');
 	assert.equal(genreAdjective('Horror'), 'horror');
+});
+
+test('a star hub counts only films where the actor is billed in the top three', () => {
+	const films = [
+		film('a', { cast: ['Viola Davis', 'X', 'Y'] }),
+		film('b', { cast: ['X', 'Viola Davis', 'Y'] }),
+		film('c', { cast: ['X', 'Y', 'Viola Davis'] }),
+		film('d', { cast: ['X', 'Y', 'Z', 'Viola Davis'] }),
+		film('e', { cast: ['Ann Roth'] }),
+	];
+	const { stars } = hubs(films);
+	const viola = stars.find((h) => h.key === 'Viola Davis');
+	assert.equal(viola.href, '/stars/viola-davis/');
+	assert.deepEqual(viola.films.map((f) => f.id).sort(), ['a', 'b', 'c']);
+	assert.equal(stars.find((h) => h.key === 'Ann Roth'), undefined);
 });
 
 test('two hubs with the same slug fail the build', () => {

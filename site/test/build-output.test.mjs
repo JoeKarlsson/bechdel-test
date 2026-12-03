@@ -93,7 +93,7 @@ test('the sitemap lists the core pages and the most-searched films, all indexabl
 	const listed = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].slice(SITE.length));
 	const indexablePaths = new Set(indexable.map((p) => p.path));
 	assert.deepEqual(listed.filter((p) => !indexablePaths.has(p)), [], 'every sitemap URL is indexable');
-	const core = ['/', '/films/', '/numbers/', '/about/', '/case-study/', '/privacy/', '/genres/', '/decades/', '/directors/'];
+	const core = ['/', '/films/', '/numbers/', '/about/', '/case-study/', '/privacy/', '/genres/', '/decades/', '/directors/', '/stars/'];
 	assert.deepEqual(core.filter((p) => !listed.includes(p)), [], 'every core page is listed');
 	const unranked = loadFilms().filter((f) => f.searchRank === Infinity).map((f) => f.title);
 	assert.deepEqual(unranked, [], 'every film is in data/search-rank.json (run npm run search-rank)');

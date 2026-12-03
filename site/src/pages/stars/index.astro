@@ -1,0 +1,16 @@
+---
+import HubIndex from '../../components/HubIndex.astro';
+import { loadFilms, hubs, HUB_MIN_FILMS, STAR_BILLING } from '../../lib/films.mjs';
+
+// By surname: "Viola Davis" files under D
+const surname = (name: string) => name.split(' ').at(-1)!;
+const stars = [...hubs(loadFilms()).stars].sort((a, b) => surname(a.key).localeCompare(surname(b.key)) || a.key.localeCompare(b.key));
+---
+
+<HubIndex
+	title="Stars and the Bechdel test"
+	lead={`Every actor billed in the top ${STAR_BILLING} of ${HUB_MIN_FILMS.star} or more films on the shelf, by surname, with how many of their films pass.`}
+	description={`How often films starring ${stars.length.toLocaleString('en-US')} actors pass the Bechdel test, each with a page of their films.`}
+	rows={stars.map((d) => ({ ...d, label: d.key }))}
+	plain
+/>

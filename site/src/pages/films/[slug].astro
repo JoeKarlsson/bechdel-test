@@ -4,7 +4,7 @@ import FoldMark from '../../components/FoldMark.astro';
 import ShareLinks from '../../components/ShareLinks.astro';
 import Tape from '../../components/Tape.astro';
 import Term from '../../components/Term.astro';
-import { loadFilms, relatedLists, hubs, hubHref, CUT_RATE_MIN_LINES, CONVERSATION_MIN_LINES, METHODS_URL } from '../../lib/films.mjs';
+import { loadFilms, relatedLists, hubs, hubHref, CUT_RATE_MIN_LINES, CONVERSATION_MIN_LINES, METHODS_URL, STAR_BILLING } from '../../lib/films.mjs';
 import { posterFor, backdropFor } from '../../lib/images';
 
 export function getStaticPaths() {
@@ -284,12 +284,16 @@ const structuredData = {
 	],
 };
 // Genres and directors with a hub page link to it
-const { genres: genreHubs, directors: directorHubs } = hubs(allFilms);
+const { genres: genreHubs, directors: directorHubs, stars: starHubs } = hubs(allFilms);
+// An actor's page link, when they star in enough films to have one
+const starKeys = new Set(starHubs.map((h) => h.key));
+const starHref = (actor: string | null | undefined) => (actor && starKeys.has(actor) ? hubHref.star(actor) : null);
 const hubLinks = (keys: string[], list: { key: string }[], href: (k: string) => string) =>
 	keys.map((k) => ({ label: k, href: list.some((h) => h.key === k) ? href(k) : null }));
 const facts: [string, string | null | { label: string; href: string | null }[]][] = [
 	['Released', film.released],
 	['Directed by', film.directors.length ? hubLinks(film.directors, directorHubs, hubHref.director) : null],
+	['Starring', film.cast.length ? hubLinks(film.cast.slice(0, STAR_BILLING).map((c: { actor: string }) => c.actor), starHubs, hubHref.star) : null],
 	['Genres', film.genres.length ? hubLinks(film.genres, genreHubs, hubHref.genre) : null],
 	['Rated', film.rated],
 	['IMDb', film.imdbRating !== null ? `${film.imdbRating} / 10` : null],
@@ -477,7 +481,7 @@ const credit = [
 									{s.lines}
 									<span class="sr-only"> lines{s.gender === 'w' ? ', woman' : s.gender === 'm' ? ', man' : ''}</span>
 								</span>
-								{s.actor && <span class="star-actor">({s.actor})</span>}
+								{s.actor && <span class="star-actor">({starHref(s.actor) ? <a href={starHref(s.actor)!}>{s.actor}</a> : s.actor})</span>}
 							</li>
 						))}
 					</ol>
@@ -491,7 +495,7 @@ const credit = [
 					<ul>
 						{film.cast.map((c) => (
 							<li class:list={{ woman: c.gender === 'w' }}>
-								{c.actor} {c.role && <span class="note">as {c.role}</span>}
+								{starHref(c.actor) ? <a href={starHref(c.actor)!}>{c.actor}</a> : c.actor} {c.role && <span class="note">as {c.role}</span>}
 							</li>
 						))}
 					</ul>

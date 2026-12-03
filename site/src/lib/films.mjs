@@ -240,7 +240,9 @@ export function relatedLists(films, n = 6) {
 }
 
 // Hub pages: one per genre, decade and director with enough films to say something
-export const HUB_MIN_FILMS = { genre: 5, decade: 5, director: 3 };
+export const HUB_MIN_FILMS = { genre: 5, decade: 5, director: 3, star: 3 };
+// A film's stars: its top-billed actors
+export const STAR_BILLING = 3;
 // Genre names as a sentence uses them: "horror films", "animated films"
 const GENRE_ADJECTIVES = {
 	Animation: 'animated',
@@ -256,6 +258,7 @@ export const hubHref = {
 	genre: (genre) => `/genres/${slugify(genre)}/`,
 	decade: (decade) => `/decades/${decade}s/`,
 	director: (name) => `/directors/${slugify(name)}/`,
+	star: (name) => `/stars/${slugify(name)}/`,
 };
 
 /**
@@ -293,6 +296,7 @@ export function hubs(films) {
 		genres: group('genre', (f) => f.genres).sort((a, b) => b.films.length - a.films.length),
 		decades: group('decade', (f) => (f.year ? [decadeOfYear(f.year)] : [])).sort((a, b) => a.key - b.key),
 		directors: group('director', (f) => f.directors).sort((a, b) => a.key.localeCompare(b.key)),
+		stars: group('star', (f) => (f.cast ?? []).slice(0, STAR_BILLING).map((c) => c.actor)).sort((a, b) => a.key.localeCompare(b.key)),
 	};
 	hubCache.set(films, result);
 	return result;

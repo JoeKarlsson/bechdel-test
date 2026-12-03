@@ -7,7 +7,7 @@ export const GET: APIRoute = ({ site }) => {
 	const films = loadFilms();
 	const top = [...films].sort((a, b) => a.searchRank - b.searchRank).slice(0, SITEMAP_FILMS);
 	const paths: [string, string | null][] = [
-		...['/', '/films/', '/numbers/', '/about/', '/case-study/', '/privacy/', '/genres/', '/decades/', '/directors/'].map((p): [string, null] => [p, null]),
+		...['/', '/films/', '/numbers/', '/about/', '/case-study/', '/privacy/', '/genres/', '/decades/', '/directors/', '/stars/'].map((p): [string, null] => [p, null]),
 		// A film page changes when its film is analyzed, so that's its lastmod (never the build time)
 		...top.map((f): [string, string | null] => [`/films/${f.slug}/`, f.added ? f.added.slice(0, 10) : null]),
 	];

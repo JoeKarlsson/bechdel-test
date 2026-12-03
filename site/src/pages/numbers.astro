@@ -5,7 +5,7 @@ import YearChart from '../components/YearChart.astro';
 import PeopleRanking from '../components/PeopleRanking.astro';
 import Tape from '../components/Tape.astro';
 import FoldMark from '../components/FoldMark.astro';
-import { loadFilms, shelfStats, peopleRanking, hubHref, outOf100, METHODS_URL, THIN_POOL } from '../lib/films.mjs';
+import { loadFilms, shelfStats, peopleRanking, hubHref, outOf100, METHODS_URL, THIN_POOL, STAR_BILLING } from '../lib/films.mjs';
 
 const films = loadFilms();
 type Film = (typeof films)[number];
@@ -66,8 +66,8 @@ const directorRanking = peopleRanking(films, (f) => f.directors, MIN_DIRECTOR_FI
 const MIN_STAR_FILMS = 10;
 // The ten people shown at each end of a director or star ranking
 const RANKING_ENDS = 10;
-const starRanking = peopleRanking(films, (f) => f.cast.slice(0, 3).map((c) => c.actor), MIN_STAR_FILMS);
-const womenStars = new Set(films.flatMap((f) => f.cast.slice(0, 3).filter((c) => c.gender === 'w').map((c) => c.actor)));
+const starRanking = peopleRanking(films, (f) => f.cast.slice(0, STAR_BILLING).map((c) => c.actor), MIN_STAR_FILMS);
+const womenStars = new Set(films.flatMap((f) => f.cast.slice(0, STAR_BILLING).filter((c) => c.gender === 'w').map((c) => c.actor)));
 const starWomen = starRanking.filter((p) => womenStars.has(p.name)).length;
 // Genres sorted best first, so the title names the top and bottom
 const genreTitle = `${s.byGenre[0].label} films pass most often, ${s.byGenre.at(-1)!.label.toLowerCase()} films least`;
@@ -600,16 +600,16 @@ const CONTENTS = [
 			<div class="two">
 				<div>
 					<h3>Most often pass</h3>
-					<PeopleRanking people={starRanking.slice(0, RANKING_ENDS)} />
+					<PeopleRanking people={starRanking.slice(0, RANKING_ENDS)} hrefFor={hubHref.star} />
 				</div>
 				<div>
 					<h3>Least often pass</h3>
-					<PeopleRanking people={starRanking.slice(-RANKING_ENDS).reverse()} />
+					<PeopleRanking people={starRanking.slice(-RANKING_ENDS).reverse()} hrefFor={hubHref.star} />
 				</div>
 			</div>
 			<p class="note">
 				Of the {starRanking.length} actors billed in the top three of {MIN_STAR_FILMS} or more films on the shelf, {starWomen} are women.
-				These are the ten at each end.
+				These are the ten at each end. <a href="/stars/">Every star</a>
 			</p>
 		</section>
 
