@@ -6,8 +6,14 @@ interface Props {
 	people: { name: string; pass: number; films: { slug: string; title: string; year: number | null; pass: boolean }[] }[];
 	/** A link to each person's own page, when they have one */
 	hrefFor?: (name: string) => string;
+	/**
+	 * Each name links to its page instead of opening to list the films, for the
+	 * long lists: a full list of every film link weighed /numbers/ down to 4,700
+	 * links and failed the mobile blocking-time budget
+	 */
+	compact?: boolean;
 }
-const { people, hrefFor } = Astro.props;
+const { people, hrefFor, compact = false } = Astro.props;
 const named = (f: { title: string; year: number | null }) => (f.year ? `${f.title} (${f.year})` : f.title);
 ---
 
@@ -15,6 +21,14 @@ const named = (f: { title: string; year: number | null }) => (f.year ? `${f.titl
 	{people.map((p) => {
 		const passed = p.films.filter((f) => f.pass);
 		const failed = p.films.filter((f) => !f.pass);
+		if (compact && hrefFor)
+			return (
+				<li class="row">
+					<a class="name" href={hrefFor(p.name)}>{p.name}</a>
+					<span class="squares" aria-hidden="true">{p.films.map((f) => <span class:list={['sq', { pass: f.pass }]} />)}</span>
+					<span class="value">{p.pass} of {p.films.length}</span>
+				</li>
+			);
 		return (
 			<li>
 				<details>
@@ -56,7 +70,8 @@ const named = (f: { title: string; year: number | null }) => (f.year ? `${f.titl
 	.people li + li {
 		margin-top: var(--space-2);
 	}
-	summary {
+	summary,
+	.row {
 		display: grid;
 		grid-template-columns: minmax(8rem, 13rem) 1fr 5.5rem;
 		align-items: center;
@@ -71,7 +86,11 @@ const named = (f: { title: string; year: number | null }) => (f.year ? `${f.titl
 		text-decoration: underline dotted var(--muted);
 		text-underline-offset: 0.2em;
 	}
+	.row .name {
+		color: var(--chalk);
+	}
 	summary:hover .name,
+	.row .name:hover,
 	details[open] .name {
 		text-decoration-color: var(--pink);
 	}
@@ -107,7 +126,8 @@ const named = (f: { title: string; year: number | null }) => (f.year ? `${f.titl
 		.people li + li {
 			margin-top: var(--space-3);
 		}
-		summary {
+		summary,
+		.row {
 			grid-template-columns: 1fr auto;
 			row-gap: var(--space-1);
 		}

@@ -620,7 +620,7 @@ const CONTENTS = [
 			</div>
 			<details class="table-view">
 				<summary>All {directorRanking.length} directors with {MIN_DIRECTOR_FILMS} or more films<FoldMark /></summary>
-				<PeopleRanking people={directorRanking} hrefFor={hubHref.director} />
+				<PeopleRanking people={directorRanking} hrefFor={hubHref.director} compact />
 			</details>
 			<p class="note">
 				{KEY} One film moves a director a long way. The {RANKING_ENDS} at each end, and anyone tied with the {RANKING_ENDS}th.
@@ -652,7 +652,7 @@ const CONTENTS = [
 			))}
 			<details class="table-view">
 				<summary>All {starRanking.length} stars with {MIN_STAR_FILMS} or more films<FoldMark /></summary>
-				<PeopleRanking people={starRanking} hrefFor={hubHref.star} />
+				<PeopleRanking people={starRanking} hrefFor={hubHref.star} compact />
 			</details>
 			<p class="note">
 				{KEY} The {starRanking.length} actors billed in the top three of {MIN_STAR_FILMS} or more films on the shelf: {starGroups[0].ranking.length} women and
