@@ -104,6 +104,17 @@ test("a chart's axis-end labels reach the chart's right edge", async ({ page }, 
 	for (const gap of gaps) expect(Math.abs(gap)).toBeLessThan(4);
 });
 
+test('the header nav stays on one line, down to 320px', async ({ page }, info) => {
+	test.skip(info.project.name !== 'desktop', 'Runs once; it sets its own widths');
+	for (const width of [320, 360, 390]) {
+		await page.setViewportSize({ width, height: 800 });
+		await page.goto('/');
+		await page.evaluate(() => document.fonts.ready);
+		const rows = await page.evaluate(() => new Set([...document.querySelectorAll('.site-header nav a')].map((a) => Math.round(a.getBoundingClientRect().top))).size);
+		expect(rows, `at ${width}px`).toBe(1);
+	}
+});
+
 test('year-chart axis labels keep 8px apart, down to 320px', async ({ page }, info) => {
 	test.skip(info.project.name !== 'desktop', 'Runs once; it sets its own widths');
 	for (const width of [1280, 390, 320]) {
