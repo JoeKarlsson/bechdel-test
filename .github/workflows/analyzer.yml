@@ -21,14 +21,14 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: npm
 
       # The lockfile is written by npm 12; Node 22's bundled npm 10 reads it differently
       - name: Use npm 12
-        run: npm install -g npm@12.2.1
+        run: npm install -g npm@12.2.1 # zizmor: ignore[adhoc-packages] exact version
 
       - run: npm ci
 
