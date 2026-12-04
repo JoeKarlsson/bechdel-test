@@ -178,17 +178,17 @@ const verdict = film.bechdel.pass ? 'Passes' : 'Fails';
 		.meta .rules-word {
 			display: none;
 		}
-	}
-	/* A 320px phone leaves a tape 83px wide: a smaller title keeps words like INTERSTELLAR whole */
-	@media (max-width: 380px) {
-		.title {
-			font-size: 0.875rem;
-		}
 		.sticker {
 			font-size: var(--text-small);
 			padding: 0.3rem 0.4rem;
 			top: var(--space-2);
 			right: calc(-1 * var(--space-1));
+		}
+	}
+	/* A 320px phone leaves a tape 83px wide: 13px keeps words like INTERSTELLAR whole, even where glyph widths round up to whole pixels (Linux Chrome) */
+	@media (max-width: 380px) {
+		.title {
+			font-size: 0.8125rem;
 		}
 	}
 	a:hover .title,
