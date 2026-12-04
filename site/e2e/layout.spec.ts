@@ -113,7 +113,10 @@ test('the header nav is one row, or two rows of two on small phones, at full siz
 		const nav = await page.evaluate(() => {
 			const links = [...document.querySelectorAll('.site-header nav a')];
 			const rows = new Map<number, number>();
-			for (const a of links) rows.set(Math.round(a.getBoundingClientRect().top), (rows.get(Math.round(a.getBoundingClientRect().top)) ?? 0) + 1);
+			for (const a of links) {
+				const top = Math.round(a.getBoundingClientRect().top);
+				rows.set(top, (rows.get(top) ?? 0) + 1);
+			}
 			return { perRow: [...rows.values()], fontSize: getComputedStyle(links[0]).fontSize };
 		});
 		expect(nav.perRow, `at ${width}px`).toEqual(perRow);

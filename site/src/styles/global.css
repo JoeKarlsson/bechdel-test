@@ -306,7 +306,7 @@ dd > a:only-child,
 	grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
 	gap: var(--space-6) var(--space-4);
 }
-/* On phones the room sets the columns: three tapes across from 390px, so a long row is a third
+/* On phones the room sets the columns: three tapes across from about 385px, so a long row is a third
    as tall, and two on smaller phones, where a third tape would squeeze titles like INTERSTELLAR.
    Titles stay full size either way (DECISIONS.md, 2026-12-04) */
 @media (max-width: 560px) {
