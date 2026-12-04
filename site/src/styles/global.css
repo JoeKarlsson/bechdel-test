@@ -102,7 +102,7 @@
 	--poster: 'Anton', 'Anton Impact', 'Anton Fallback', sans-serif;
 	--book: 'Fraunces Figures', 'Fraunces', 'Fraunces Fallback', serif;
 	--text: 1.1875rem; /* 19px body */
-	--text-small: 1.0625rem; /* 17px, the smallest size used, except tape titles on narrow phones */
+	--text-small: 1.0625rem; /* 17px, the smallest size used */
 	--text-lead: 1.3125rem;
 	/* Anton labels and small headings: three steps, not eight */
 	--label: 1.125rem;
@@ -306,10 +306,13 @@ dd > a:only-child,
 	grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
 	gap: var(--space-6) var(--space-4);
 }
-/* Three tapes across on phones, so a long row is a third as tall */
+/* On phones the room sets the columns: three tapes across from 390px, so a long row is a third
+   as tall, and two on smaller phones, where a third tape would squeeze titles like INTERSTELLAR.
+   Titles stay full size either way (DECISIONS.md, 2026-12-04) */
 @media (max-width: 560px) {
 	.poster-grid {
-		grid-template-columns: repeat(3, minmax(0, 1fr));
+		/* A column is at least 7rem and at least a third of the row (less 1px for rounding), so 3 at most */
+		grid-template-columns: repeat(auto-fill, minmax(max(7rem, (100% - 2 * var(--space-2)) / 3 - 1px), 1fr));
 		gap: var(--space-5) var(--space-2);
 	}
 }

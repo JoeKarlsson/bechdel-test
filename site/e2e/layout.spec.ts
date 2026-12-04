@@ -104,14 +104,20 @@ test("a chart's axis-end labels reach the chart's right edge", async ({ page }, 
 	for (const gap of gaps) expect(Math.abs(gap)).toBeLessThan(4);
 });
 
-test('the header nav stays on one line, down to 320px', async ({ page }, info) => {
+test('the header nav is one row, or two rows of two on small phones, at full size', async ({ page }, info) => {
 	test.skip(info.project.name !== 'desktop', 'Runs once; it sets its own widths');
-	for (const width of [320, 360, 390]) {
+	for (const [width, perRow] of [[320, [2, 2]], [390, [2, 2]], [430, [4]], [600, [4]]] as const) {
 		await page.setViewportSize({ width, height: 800 });
 		await page.goto('/');
 		await page.evaluate(() => document.fonts.ready);
-		const rows = await page.evaluate(() => new Set([...document.querySelectorAll('.site-header nav a')].map((a) => Math.round(a.getBoundingClientRect().top))).size);
-		expect(rows, `at ${width}px`).toBe(1);
+		const nav = await page.evaluate(() => {
+			const links = [...document.querySelectorAll('.site-header nav a')];
+			const rows = new Map<number, number>();
+			for (const a of links) rows.set(Math.round(a.getBoundingClientRect().top), (rows.get(Math.round(a.getBoundingClientRect().top)) ?? 0) + 1);
+			return { perRow: [...rows.values()], fontSize: getComputedStyle(links[0]).fontSize };
+		});
+		expect(nav.perRow, `at ${width}px`).toEqual(perRow);
+		expect(nav.fontSize, `at ${width}px`).toBe('20px');
 	}
 });
 
@@ -196,6 +202,8 @@ for (const width of [320, 360, 390]) {
 				tapes.flatMap((tape) => {
 					const title = tape.querySelector<HTMLElement>('.title')!;
 					const out: string[] = [];
+					// The layout makes room on small phones, never smaller text (DECISIONS.md, 2026-12-04)
+					if (getComputedStyle(title).fontSize !== '17px') out.push(`${title.textContent} is ${getComputedStyle(title).fontSize}, not 17px`);
 					if (title.scrollWidth > title.clientWidth) out.push(`${title.textContent} is clipped`);
 					// A word split over two lines ("INTERSTELLA / R") has boxes on two line tops; a break after a hyphen is fine
 					const text = title.firstChild!;

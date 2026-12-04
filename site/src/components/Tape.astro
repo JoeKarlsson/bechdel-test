@@ -171,12 +171,9 @@ const verdict = film.bechdel.pass ? 'Passes' : 'Fails';
 			margin: 0 calc(-1 * var(--space-1));
 			padding: var(--space-1);
 		}
+		.title,
 		.meta {
 			font-size: var(--text-small);
-		}
-		/* The tape is about 26vw wide: 4.1vw keeps PROFESSIONAL on one line (13px at 320, 17px from about 415px), with room for Linux Chrome rounding glyph widths up */
-		.title {
-			font-size: min(var(--text-small), 4.1vw);
 		}
 		.meta .rules-word {
 			display: none;

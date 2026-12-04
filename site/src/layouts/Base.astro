@@ -217,13 +217,25 @@ const NAV = [
 		justify-content: center;
 	}
 	@media (max-width: 600px) {
-		/* Four links fit on one line down to 320px with about 8% to spare, measured in Linux
-		   Chrome, which draws Anton about 9% wider than macOS; full size from 421px */
 		.site-header nav {
 			column-gap: var(--space-2);
 		}
 		.site-header nav a {
-			font-size: min(1.25rem, 4.75vw);
+			font-size: 1.25rem;
+		}
+	}
+	/* Below 420px four links at full size don't fit one row, so they sit two by two
+	   (DECISIONS.md, 2026-12-04) */
+	@media (max-width: 420px) {
+		.site-header nav {
+			display: grid;
+			grid-template-columns: auto auto;
+			justify-content: start;
+			column-gap: var(--space-5);
+			row-gap: 0;
+		}
+		.site-header nav a {
+			justify-content: flex-start;
 		}
 	}
 	.site-header nav a[aria-current='page'] {
