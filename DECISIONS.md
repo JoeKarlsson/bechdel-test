@@ -2,6 +2,7 @@
 
 Joe's standing verdicts for this site, one per line, dated. Read before changing pages or copy; add each new verdict the moment Joe gives it.
 
+- 2026-12-04: On small phones the layout makes room, never smaller text (option C, mockups in .mockups/phone-fit). The shelf and every tape row pick their column count from the room: two tapes across from 320 to about 375px, three from 390px up, with titles always at the full 17px. Below 420px the header's four links sit in a 2-by-2 grid at full size instead of one shrunk row. Picked over always two across (A) and always three across (B, which cut INTERSTELLAR off at 320). Joe: "Why do we have to shrink the text down? That feels bad."
 - 2026-11-06: One branch: main. No develop branch.
 - 2026-11-06: The homepage is where you browse every analyzed film.
 - 2026-11-06: A film page leads with the verdict, labeled plainly as the Bechdel score.
