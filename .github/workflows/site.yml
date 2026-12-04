@@ -28,7 +28,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ./.github/actions/build-site
+      - uses: $/.github/actions/build-site
 
       - name: No excuse comments
         run: npm run lint:comments
@@ -79,7 +79,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ./.github/actions/build-site
+      - uses: $/.github/actions/build-site
 
       - name: End-to-end, accessibility and layout tests (desktop, Pixel, iPhone)
         run: npm run e2e -- --shard=${{ matrix.shard }}/2
@@ -108,7 +108,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ./.github/actions/build-site
+      - uses: $/.github/actions/build-site
 
       # The container runs as root, where Chrome needs --no-sandbox
       - name: Lighthouse (mobile, every category 90 or above)

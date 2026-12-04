@@ -20,7 +20,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ./.github/actions/build-site
+      - uses: $/.github/actions/build-site
 
       - name: Outside links
         working-directory: site
