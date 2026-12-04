@@ -40,7 +40,8 @@ const bestKnown = [...films].sort((a, b) => a.searchRank - b.searchRank).slice(0
 			</div>
 		</form>
 		<p class="links">
-			<a href="/">Browse all the films</a>
+			{/* The plain page has "Browse all N films" under the best-known row; a film address hides that row */}
+			<a href="/" data-film-only hidden>Browse all the films</a>
 			<a href="/about/">Read about the test</a>
 		</p>
 		</div>
@@ -86,6 +87,7 @@ const bestKnown = [...films].sort((a, b) => a.searchRank - b.searchRank).slice(0
 			.then((shelf) => {
 				const near = nearestFilms(film, shelf) as ShelfFilm[];
 				for (const el of document.querySelectorAll<HTMLElement>('[data-generic]')) el.hidden = true;
+				for (const el of document.querySelectorAll<HTMLElement>('[data-film-only]')) el.hidden = false;
 				$('[data-film]').hidden = false;
 				$('[data-film-name]').textContent = `${film.title} (${film.year})`;
 				if (near[0]?.year === film.year) {

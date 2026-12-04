@@ -153,9 +153,11 @@ test('the plain 404 offers the six best-known films, and a film address does not
 		expect(href).toMatch(/^\/films\/[a-z0-9-]+\/$/);
 	}
 	await expect(row.getByRole('link', { name: /^Browse all [\d,]+ films$/ })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Browse all the films' })).toBeHidden();
 	await page.goto('/films/the-man-who-knew-too-much-1934/');
 	await expect(page.locator('[data-film-name]')).toBeVisible();
 	await expect(page.locator('.best-known')).toBeHidden();
+	await expect(page.getByRole('link', { name: 'Browse all the films' })).toBeVisible();
 });
 
 test('a film address the shelf lacks names the film and offers the nearest and searches', async ({ page }) => {
