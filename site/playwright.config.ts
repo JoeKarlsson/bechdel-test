@@ -17,7 +17,7 @@ export default defineConfig({
 	// to commit); after that, any difference fails
 	updateSnapshots: 'missing',
 	use: {
-		baseURL: `http://localhost:${port}`,
+		baseURL: `http://127.0.0.1:${port}`,
 		trace: 'on-first-retry',
 		launchOptions: process.env.CHROME ? { executablePath: process.env.CHROME } : {},
 	},
@@ -29,9 +29,10 @@ export default defineConfig({
 	],
 	webServer: {
 		// --ignore-lock keeps it in the foreground: Astro 7 otherwise hands off to (or
-		// backgrounds) a preview already running for this project
-		command: `npm run preview -- --port ${port} --ignore-lock`,
-		url: `http://localhost:${port}`,
+		// backgrounds) a preview already running for this project. --host 127.0.0.1: on macOS
+		// "localhost" binds only [::1], and Playwright's readiness check uses IPv4, so it timed out
+		command: `npm run preview -- --port ${port} --ignore-lock --host 127.0.0.1`,
+		url: `http://127.0.0.1:${port}`,
 		reuseExistingServer: false,
 		timeout: 60_000,
 	},
