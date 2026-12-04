@@ -179,6 +179,8 @@ for (const width of [320, 360, 390]) {
 		await page.setViewportSize({ width, height: 800 });
 		for (const path of ['/', '/no-such-page/']) {
 			await page.goto(path);
+			// Anton swaps in late; measuring the fallback font (wider on Linux CI) would fail falsely
+			await page.evaluate(() => document.fonts.ready);
 			const problems = await page.locator('.tape').evaluateAll((tapes) =>
 				tapes.flatMap((tape) => {
 					const title = tape.querySelector<HTMLElement>('.title')!;
