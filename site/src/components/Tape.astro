@@ -171,9 +171,12 @@ const verdict = film.bechdel.pass ? 'Passes' : 'Fails';
 			margin: 0 calc(-1 * var(--space-1));
 			padding: var(--space-1);
 		}
-		.title,
 		.meta {
 			font-size: var(--text-small);
+		}
+		/* The tape is about 26vw wide: 4.1vw keeps PROFESSIONAL on one line (13px at 320, 17px from about 415px), with room for Linux Chrome rounding glyph widths up */
+		.title {
+			font-size: min(var(--text-small), 4.1vw);
 		}
 		.meta .rules-word {
 			display: none;
@@ -183,12 +186,6 @@ const verdict = film.bechdel.pass ? 'Passes' : 'Fails';
 			padding: 0.3rem 0.4rem;
 			top: var(--space-2);
 			right: calc(-1 * var(--space-1));
-		}
-	}
-	/* A 320px phone leaves a tape 83px wide: 13px keeps words like INTERSTELLAR whole, even where glyph widths round up to whole pixels (Linux Chrome) */
-	@media (max-width: 380px) {
-		.title {
-			font-size: 0.8125rem;
 		}
 	}
 	a:hover .title,
