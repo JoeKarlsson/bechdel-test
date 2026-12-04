@@ -52,8 +52,8 @@ export function makeTape(template: HTMLTemplateElement, film: ShelfFilm): HTMLEl
 		img.replaceWith(blank);
 	}
 	tape.querySelector('.title')!.textContent = film.title;
-	const meta = tape.querySelector('.meta')!;
-	meta.firstChild!.textContent = `${film.year ?? ''}, ${film.score} of 3`;
+	tape.querySelector('.year')!.textContent = `${film.year ?? ''},`;
+	tape.querySelector('.score')!.firstChild!.textContent = `${film.score} of 3`;
 	const sticker = tape.querySelector('.sticker')!;
 	sticker.classList.toggle('pass', film.score === 3);
 	sticker.classList.toggle('fail', film.score !== 3);

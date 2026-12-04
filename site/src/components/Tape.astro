@@ -58,7 +58,7 @@ const verdict = film.bechdel.pass ? 'Passes' : 'Fails';
 			}
 			<span class="label">
 				<span class="title">{film.title}</span>
-				<span class="meta">{film.year}, {film.bechdel.score} of 3<span class="rules-word"> rules</span></span>
+				<span class="meta"><span class="year">{film.year},</span> <span class="score">{film.bechdel.score} of 3<span class="rules-word"> rules</span></span></span>
 			</span>
 			<span class:list={['sticker', film.bechdel.pass ? 'pass' : 'fail']}>{verdict}</span>
 		</div>
@@ -127,10 +127,18 @@ const verdict = film.bechdel.pass ? 'Passes' : 'Fails';
 		-webkit-line-clamp: 3;
 		-webkit-box-orient: vertical;
 		overflow: hidden;
+		/* A word wider than a phone's tape (INTERSTELLAR at 320px) hyphenates or breaks instead of clipping */
+		hyphens: auto;
+		overflow-wrap: anywhere;
 	}
 	.meta {
 		display: block;
 		font-size: var(--text-small);
+	}
+	/* On a narrow tape the line breaks after the year, never inside "0 of 3" */
+	.year,
+	.score {
+		white-space: nowrap;
 	}
 	.sticker {
 		position: absolute;

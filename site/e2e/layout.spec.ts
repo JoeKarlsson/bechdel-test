@@ -172,3 +172,26 @@ test('bar chart values stay inside their row on a 320px phone', async ({ page },
 	);
 	expect(overruns).toEqual([]);
 });
+
+for (const width of [320, 360]) {
+	test(`tape labels fit at ${width}px: no title clipped, and the score never splits`, async ({ page }, info) => {
+		test.skip(info.project.name !== 'desktop', 'Runs once; it sets its own phone widths');
+		await page.setViewportSize({ width, height: 800 });
+		for (const path of ['/', '/no-such-page/']) {
+			await page.goto(path);
+			const problems = await page.locator('.tape').evaluateAll((tapes) =>
+				tapes.flatMap((tape) => {
+					const title = tape.querySelector<HTMLElement>('.title')!;
+					const out: string[] = [];
+					if (title.scrollWidth > title.clientWidth) out.push(`${title.textContent} is clipped`);
+					for (const part of tape.querySelectorAll<HTMLElement>('.year, .score')) {
+						if (part.getClientRects().length !== 1) out.push(`"${part.textContent}" splits across lines`);
+					}
+					if (!tape.querySelector('.score')) out.push(`${title.textContent} has no score`);
+					return out;
+				}),
+			);
+			expect(problems, path).toEqual([]);
+		}
+	});
+}
