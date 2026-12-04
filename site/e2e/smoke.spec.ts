@@ -145,6 +145,19 @@ test('a mistyped page address suggests the nearest page', async ({ page }) => {
 	await expect(page.locator('[data-suggest] a')).toHaveAttribute('href', '/about/');
 });
 
+test('the plain 404 offers the six best-known films, and a film address does not', async ({ page }) => {
+	await page.goto('/no-such-page/');
+	const row = page.getByRole('region', { name: 'Best known on the shelf' });
+	await expect(row.locator('.tape')).toHaveCount(6);
+	for (const href of await row.locator('.tape a').evaluateAll((links) => links.map((a) => a.getAttribute('href')))) {
+		expect(href).toMatch(/^\/films\/[a-z0-9-]+\/$/);
+	}
+	await expect(row.getByRole('link', { name: /^Browse all [\d,]+ films$/ })).toBeVisible();
+	await page.goto('/films/the-man-who-knew-too-much-1934/');
+	await expect(page.locator('[data-film-name]')).toBeVisible();
+	await expect(page.locator('.best-known')).toBeHidden();
+});
+
 test('a film address the shelf lacks names the film and offers the nearest and searches', async ({ page }) => {
 	await page.goto('/films/the-man-who-knew-too-much-1934/');
 	await expect(page.locator('[data-film-name]')).toHaveText('The Man Who Knew Too Much (1934)');

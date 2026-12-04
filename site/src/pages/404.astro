@@ -1,10 +1,13 @@
 ---
 import Base from '../layouts/Base.astro';
 import PosterBloom from '../components/PosterBloom.astro';
+import Tape from '../components/Tape.astro';
 import { loadFilms } from '../lib/films.mjs';
 
 const films = loadFilms();
 const filmCount = films.length.toLocaleString('en-US');
+// Most IMDb votes, the shelf search's ranking (DECISIONS.md 2026-12-04, plain 404 option A)
+const bestKnown = [...films].sort((a, b) => a.searchRank - b.searchRank).slice(0, 6);
 ---
 
 <Base title="Not on the shelf" description="That page isn't on the shelf." noindex notFound posters>
@@ -43,6 +46,14 @@ const filmCount = films.length.toLocaleString('en-US');
 		</div>
 		<PosterBloom films={films} caption />
 	</div>
+	<section class="section page best-known" aria-labelledby="best-known-title" data-generic>
+		<h2 id="best-known-title" class="section-title">Best known on the shelf</h2>
+		<p class="note">The films with the most IMDb votes, and how they do.</p>
+		<ul class="poster-grid" role="list">
+			{bestKnown.map((film) => <Tape film={film} />)}
+		</ul>
+		<p class="links"><a href="/">Browse all {filmCount} films</a></p>
+	</section>
 </Base>
 
 <script>
@@ -212,6 +223,15 @@ const filmCount = films.length.toLocaleString('en-US');
 		font-size: var(--label);
 		text-transform: uppercase;
 		cursor: pointer;
+	}
+	.best-known .note {
+		margin-bottom: var(--space-5);
+	}
+	/* Six tapes fill one row on desktop instead of leaving an empty seventh slot */
+	@media (min-width: 561px) {
+		.best-known .poster-grid {
+			grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+		}
 	}
 	.links {
 		display: flex;
