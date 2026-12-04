@@ -2,28 +2,58 @@
 import Base from '../layouts/Base.astro';
 import PosterBloom from '../components/PosterBloom.astro';
 import { loadFilms } from '../lib/films.mjs';
+
+const films = loadFilms();
+const filmCount = films.length.toLocaleString('en-US');
 ---
 
 <Base title="Not on the shelf" description="That page isn't on the shelf." noindex notFound posters>
 	<div class="page with-bloom">
 		<div>
 		<h1 class="page-title">Not on the shelf</h1>
-		<p class="stamp" aria-hidden="true">Fail</p>
-		<p class="page-lead">We couldn't find that page. It may have moved when the site was rebuilt.</p>
-		<p class="suggest" data-suggest>Did you mean <a href="/"></a>?</p>
+		<p class="stamp" aria-hidden="true" data-generic>Fail</p>
+		<p class="page-lead" data-generic>This page doesn't exist. It may have moved when the site was rebuilt.</p>
+		<p class="suggest" data-suggest hidden>Did you mean <a href="/"></a>?</p>
+
+		{/* Only for a /films/ address shaped like a film's: title words, then a year (DECISIONS.md 2026-12-04) */}
+		<div data-film hidden>
+			<p class="page-lead" data-unchecked>
+				We haven't checked <strong data-film-name></strong>. We check films by reading their scripts, and this one isn't among the {filmCount} on the shelf.
+			</p>
+			{/* A shelf film with the same year and a matching title is likely the one meant, under another name */}
+			<p class="page-lead" data-same-year hidden>Did you mean <a href="/"></a>?</p>
+			<p class="elsewhere"><a href="https://bechdeltest.com/search/" data-elsewhere></a>, where readers rate films too.</p>
+			<div data-near hidden>
+				<h2 class="near-title">Closest on the shelf</h2>
+				<ul class="near" role="list"></ul>
+			</div>
+		</div>
+
+		<form class="search" method="get" action="/">
+			<label for="not-found-q">Search the shelf</label>
+			<div class="search-row">
+				<input type="search" id="not-found-q" name="q" placeholder="Title or director" autocomplete="off" />
+				<button type="submit">Search</button>
+			</div>
+		</form>
 		<p class="links">
 			<a href="/">Browse all the films</a>
 			<a href="/about/">Read about the test</a>
 		</p>
 		</div>
-		<PosterBloom films={loadFilms()} caption />
+		<PosterBloom films={films} caption />
 	</div>
 </Base>
 
 <script>
-	// A mistyped address gets the nearest page: a film for /films/mad-max-fury-rood-2015/
-	// (or no year), one of the site's pages for /abuot/
+	// A /films/ address shaped like a film's (war-dogs-2016) names that film, says it isn't
+	// checked (or asks about a same-year match), and offers the nearest shelf films and
+	// searches for it. Anything else gets the plain page, plus the nearest of the site's own
+	// pages for a mistyped /abuot/.
 	import { closest } from '../lib/search.mjs';
+	import { nearestFilms, parseFilmSlug } from '../lib/film-slug.mjs';
+
+	type ShelfFilm = { slug: string; title: string; year: number | null; score: number; popularity: number };
 
 	const PAGES = [
 		{ href: '/about/', title: 'About' },
@@ -32,27 +62,56 @@ import { loadFilms } from '../lib/films.mjs';
 		{ href: '/privacy/', title: 'Privacy' },
 		{ href: '/films/', title: 'Every film, A to Z' },
 	];
-	const suggest = document.querySelector<HTMLElement>('[data-suggest]')!;
-	const offer = (href: string, text: string) => {
-		const link = suggest.querySelector('a')!;
-		link.href = href;
-		link.textContent = text;
-		suggest.classList.add('found');
-	};
+	const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
+	const label = (f: ShelfFilm) => (f.year ? `${f.title} (${f.year})` : f.title);
+	const path = location.pathname.split('/').filter(Boolean);
+	const film = path[0] === 'films' && path.length === 2 ? parseFilmSlug(path[1]) : null;
 
-	const slug = location.pathname.match(/^\/films\/([^/]+)/)?.[1];
-	if (slug) {
+	if (film) {
+		// The page stays the plain one until the shelf loads: only then can it tell a missing
+		// film from one on the shelf under another name
 		fetch('/shelf.json')
-			.then((res) => (res.ok ? (res.json() as Promise<{ slug: string; title: string; year: number | null }[]>) : []))
-			.then((films) => {
-				const near = closest(slug, films, (f) => [f.slug, f.slug.replace(/-\d{4}$/, '')]);
-				if (near) offer(`/films/${near.slug}/`, near.year ? `${near.title} (${near.year})` : near.title);
+			.then((res) => (res.ok ? (res.json() as Promise<ShelfFilm[]>) : Promise.reject(new Error(`shelf.json ${res.status}`))))
+			.then((shelf) => {
+				const near = nearestFilms(film, shelf) as ShelfFilm[];
+				for (const el of document.querySelectorAll<HTMLElement>('[data-generic]')) el.hidden = true;
+				$('[data-film]').hidden = false;
+				$('[data-film-name]').textContent = `${film.title} (${film.year})`;
+				if (near[0]?.year === film.year) {
+					const meant = $<HTMLAnchorElement>('[data-same-year] a');
+					meant.href = `/films/${near[0].slug}/`;
+					meant.textContent = label(near[0]);
+					$('[data-same-year]').hidden = false;
+					$('[data-unchecked]').hidden = true;
+				}
+				const elsewhere = $<HTMLAnchorElement>('[data-elsewhere]');
+				elsewhere.search = new URLSearchParams({ term: film.title }).toString();
+				elsewhere.textContent = `Search bechdeltest.com for ${film.title}`;
+				$<HTMLInputElement>('#not-found-q').value = film.title;
+				if (!near.length) return;
+				const list = $('.near');
+				for (const f of near) {
+					const li = document.createElement('li');
+					const link = document.createElement('a');
+					link.href = `/films/${f.slug}/`;
+					link.textContent = label(f);
+					const verdict = document.createElement('span');
+					verdict.className = f.score === 3 ? 'verdict pass' : 'verdict fail';
+					verdict.textContent = f.score === 3 ? 'passes' : 'fails';
+					li.append(link, ' ', verdict);
+					list.append(li);
+				}
+				$('[data-near]').hidden = false;
 			})
-			.catch((error) => console.warn('No suggestion for this address:', error)); // the links below still work
-	} else {
-		const first = location.pathname.split('/').filter(Boolean)[0] ?? '';
-		const near = closest(first, PAGES, (p) => [p.href.replaceAll('/', '')]);
-		if (near) offer(near.href, near.title);
+			.catch((error) => console.warn('No shelf to check this address against:', error)); // the plain page and its search still work
+	} else if (path[0] !== 'films') {
+		const near = closest(path[0] ?? '', PAGES, (p) => [p.href.replaceAll('/', '')]);
+		if (near) {
+			const link = $<HTMLAnchorElement>('[data-suggest] a');
+			link.href = near.href;
+			link.textContent = near.title;
+			$('[data-suggest]').hidden = false;
+		}
 	}
 </script>
 
@@ -70,14 +129,86 @@ import { loadFilms } from '../lib/films.mjs';
 		padding: var(--space-1) var(--space-3);
 		transform: rotate(-3deg);
 	}
-	/* The line is held from the start, so the links don't jump when a
-	   suggestion arrives after the films load */
 	.suggest {
 		margin-top: var(--space-4);
 		font-size: var(--text-lead);
 	}
-	.suggest:not(.found) {
-		visibility: hidden;
+	.elsewhere {
+		margin-top: var(--space-5);
+		max-width: 34em;
+		font-size: var(--text-lead);
+	}
+	/* A link inside a sentence, so the site's 44px rule for a lone link doesn't apply */
+	.elsewhere a {
+		display: inline;
+		min-height: 0;
+	}
+	.near-title {
+		margin: var(--space-6) 0 var(--space-3);
+		font-family: var(--poster);
+		font-size: var(--heading-sm);
+		font-weight: 400;
+		text-transform: uppercase;
+	}
+	.near {
+		display: grid;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-size: var(--text-lead);
+	}
+	.near a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+	}
+	.verdict.pass {
+		color: var(--pink);
+	}
+	.verdict.fail {
+		color: var(--fail);
+	}
+	/* The shelf's own search field: a pink underline, Anton label */
+	.search {
+		margin-top: var(--space-6);
+		max-width: 34em;
+	}
+	.search label {
+		display: block;
+		margin-bottom: var(--space-1);
+		font-family: var(--poster);
+		font-size: var(--label);
+		letter-spacing: 0.02em;
+		text-transform: uppercase;
+	}
+	.search-row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3) var(--space-5);
+		align-items: flex-end;
+	}
+	.search input {
+		flex: 1 1 14rem;
+		min-height: 44px;
+		padding: var(--space-2) 2px;
+		border: 0;
+		border-bottom: 3px solid var(--pink);
+		border-radius: 0;
+		background: var(--ink);
+		color: var(--chalk);
+		font: inherit;
+		font-size: var(--text);
+	}
+	.search button {
+		min-height: 44px;
+		padding: 0 var(--space-4);
+		border: 0;
+		background: var(--pink);
+		color: var(--ink);
+		font-family: var(--poster);
+		font-size: var(--label);
+		text-transform: uppercase;
+		cursor: pointer;
 	}
 	.links {
 		display: flex;

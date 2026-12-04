@@ -6,7 +6,7 @@ for (const [name, path] of Object.entries(PAGE_TYPES)) {
 		const problems: string[] = [];
 		page.on('console', (m) => {
 			// The 404 page answers with a 404 on purpose
-			if (m.type() === 'error' && !(name === 'not found' && m.text().includes('404'))) problems.push(m.text());
+			if (m.type() === 'error' && !(name.startsWith('not found') && m.text().includes('404'))) problems.push(m.text());
 		});
 		page.on('pageerror', (e) => problems.push(e.message));
 		page.on('requestfailed', (r) => problems.push(`failed: ${r.url()}`));
@@ -143,6 +143,34 @@ test('a mistyped page address suggests the nearest page', async ({ page }) => {
 	await page.goto('/abuot/');
 	await expect(page.getByRole('link', { name: 'About' }).last()).toBeVisible();
 	await expect(page.locator('[data-suggest] a')).toHaveAttribute('href', '/about/');
+});
+
+test('a film address the shelf lacks names the film and offers the nearest and searches', async ({ page }) => {
+	await page.goto('/films/the-man-who-knew-too-much-1934/');
+	await expect(page.locator('[data-film-name]')).toHaveText('The Man Who Knew Too Much (1934)');
+	await expect(page.locator('.near a').first()).toHaveAttribute('href', '/films/the-man-who-knew-too-much-1956/');
+	await expect(page.getByLabel('Search the shelf')).toHaveValue('The Man Who Knew Too Much');
+	await expect(page.getByRole('link', { name: 'Search bechdeltest.com for The Man Who Knew Too Much' })).toHaveAttribute(
+		'href',
+		'https://bechdeltest.com/search/?term=The+Man+Who+Knew+Too+Much',
+	);
+	await expect(page.locator('.stamp')).toBeHidden();
+});
+
+test('a film address matching a shelf film of the same year asks instead of saying it is unchecked', async ({ page }) => {
+	await page.goto('/films/star-wars-1977/');
+	await expect(page.locator('[data-same-year] a')).toHaveAttribute('href', '/films/star-wars-episode-iv-a-new-hope-1977/');
+	await expect(page.locator('[data-unchecked]')).toBeHidden();
+});
+
+test('an address that might be random names no film', async ({ page }) => {
+	for (const path of ['/films/asdf123/', '/films/war-dogs/', '/films/x-1/']) {
+		await page.goto(path);
+		await expect(page.getByText("This page doesn't exist."), path).toBeVisible();
+		await expect(page.locator('[data-film]'), path).toBeHidden();
+		await expect(page.locator('a[href^="https://bechdeltest.com"]'), path).toBeHidden();
+		await expect(page.getByLabel('Search the shelf'), path).toHaveValue('');
+	}
 });
 
 test('the long pages open a contents list whose links reach every section', async ({ page }) => {

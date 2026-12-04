@@ -21,6 +21,7 @@ export const PAGE_TYPES = {
 	'case study': '/case-study/',
 	privacy: '/privacy/',
 	'not found': '/no-such-page/',
+	'not found, a film address': '/films/war-dogs-2016/',
 };
 
 /** The pages listed in the built sitemap: the core pages and the top films */
