@@ -161,6 +161,8 @@ test('a film address matching a shelf film of the same year asks instead of sayi
 	await page.goto('/films/star-wars-1977/');
 	await expect(page.locator('[data-same-year] a')).toHaveAttribute('href', '/films/star-wars-episode-iv-a-new-hope-1977/');
 	await expect(page.locator('[data-unchecked]')).toBeHidden();
+	await expect(page.locator('.page-title')).toHaveText('Different address');
+	await expect(page.locator('a[href^="https://bechdeltest.com"]')).toBeHidden();
 });
 
 test('an address that might be random names no film', async ({ page }) => {

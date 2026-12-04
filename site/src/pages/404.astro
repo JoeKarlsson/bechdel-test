@@ -83,6 +83,9 @@ const filmCount = films.length.toLocaleString('en-US');
 					meant.textContent = label(near[0]);
 					$('[data-same-year]').hidden = false;
 					$('[data-unchecked]').hidden = true;
+					// The film is on the shelf, so the heading and the outside search would both be wrong
+					$('.page-title').textContent = 'Different address';
+					$('.elsewhere').hidden = true;
 				}
 				const elsewhere = $<HTMLAnchorElement>('[data-elsewhere]');
 				elsewhere.search = new URLSearchParams({ term: film.title }).toString();
