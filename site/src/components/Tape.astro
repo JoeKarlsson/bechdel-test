@@ -127,7 +127,7 @@ const verdict = film.bechdel.pass ? 'Passes' : 'Fails';
 		-webkit-line-clamp: 3;
 		-webkit-box-orient: vertical;
 		overflow: hidden;
-		/* A word wider than a phone's tape (INTERSTELLAR at 320px) hyphenates or breaks instead of clipping */
+		/* A rare word wider than the tape (SLAUGHTERHOUSE-FIVE on a phone) breaks instead of clipping */
 		hyphens: auto;
 		overflow-wrap: anywhere;
 	}
@@ -177,6 +177,12 @@ const verdict = film.bechdel.pass ? 'Passes' : 'Fails';
 		}
 		.meta .rules-word {
 			display: none;
+		}
+	}
+	/* A 320px phone leaves a tape 83px wide: a smaller title keeps words like INTERSTELLAR whole */
+	@media (max-width: 380px) {
+		.title {
+			font-size: 0.875rem;
 		}
 		.sticker {
 			font-size: var(--text-small);

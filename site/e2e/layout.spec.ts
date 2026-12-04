@@ -173,7 +173,7 @@ test('bar chart values stay inside their row on a 320px phone', async ({ page },
 	expect(overruns).toEqual([]);
 });
 
-for (const width of [320, 360]) {
+for (const width of [320, 360, 390]) {
 	test(`tape labels fit at ${width}px: no title clipped, and the score never splits`, async ({ page }, info) => {
 		test.skip(info.project.name !== 'desktop', 'Runs once; it sets its own phone widths');
 		await page.setViewportSize({ width, height: 800 });
@@ -184,6 +184,15 @@ for (const width of [320, 360]) {
 					const title = tape.querySelector<HTMLElement>('.title')!;
 					const out: string[] = [];
 					if (title.scrollWidth > title.clientWidth) out.push(`${title.textContent} is clipped`);
+					// A word split over two lines ("INTERSTELLA / R") has boxes on two line tops; a break after a hyphen is fine
+					const text = title.firstChild!;
+					for (const match of text.textContent!.matchAll(/[^\s-]+/g)) {
+						const word = document.createRange();
+						word.setStart(text, match.index);
+						word.setEnd(text, match.index + match[0].length);
+						const lines = new Set([...word.getClientRects()].map((r) => Math.round(r.top)));
+						if (lines.size > 1) out.push(`"${match[0]}" breaks mid-word`);
+					}
 					for (const part of tape.querySelectorAll<HTMLElement>('.year, .score')) {
 						if (part.getClientRects().length !== 1) out.push(`"${part.textContent}" splits across lines`);
 					}
