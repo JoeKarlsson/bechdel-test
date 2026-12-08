@@ -23,7 +23,6 @@ All in `:root` of `site/src/styles/global.css`.
 | `--pink` / `--pass` | #ff4fd8 | The accent: passes, links, the wordmark, women's side, focus ring, scribbles | `site/src/styles/global.css` |
 | `--pink-on-chalk` | #b3007f | Pink text and links on paper cards (5.2:1) | `site/src/styles/global.css` |
 | `--tangerine` | #ff8a1f | Only "disputed" and flags | `site/src/styles/global.css` |
-| `--tangerine-on-chalk` | #b34400 | Declared, not used anywhere | `site/src/styles/global.css` |
 | `--fail` | #8f8f8f | Fails: stickers, stamps, bars (6.5:1 on black) | `site/src/styles/global.css` |
 | `--fail-on-chalk` | #5c5c5c | Fail text and marks on paper | `site/src/styles/global.css` |
 | `--score-low` | #4a4a4a | Bottom of the score ramp | `site/src/styles/global.css` |
@@ -99,7 +98,7 @@ The global focus style is `:focus-visible { outline: 3px solid var(--pink); outl
 |---|---|---|---|---|---|
 | Body link on black | Pink, underlined (0.15em offset) | Chalk | Not styled | Global ring | n/a |
 | Link on paper | `--pink-on-chalk` | Ink | Not styled | Ink ring | n/a |
-| Header nav | Chalk Anton caps, no underline | Not visibly styled (`a:hover` sets chalk, which it already is) | Not styled | Global ring | Current page: pink, 3px underline at 6px |
+| Header nav | Chalk Anton caps, no underline | Pink, like a glossary term (`site/src/layouts/Base.astro`) | Not styled | Global ring | Current page: pink, 3px underline at 6px |
 | Footer nav | Pink | Chalk | Not styled | Global ring | n/a |
 | Skip link | Off screen | n/a | n/a | Drops in as a pink Anton block | n/a |
 
@@ -173,9 +172,8 @@ Patterns the code avoids on purpose: light mode, drop shadows, rounded cards, an
 
 ## 10. Known gaps
 
-- Hover is not visibly styled on the header nav links (the global `a:hover` sets chalk, which they already are), the side switch, exhibit fold buttons, the text button, the bloom's Pause button, the year-chart buttons and the form fields.
+- Hover is not visibly styled on the side switch, exhibit fold buttons, the text button, the bloom's Pause button, the year-chart buttons and the form fields.
 - Disabled is not styled anywhere; no control in the code sets `disabled` today.
 - Pressed (`:active`) is styled only on tapes, Show more and the side switch.
 - Component and page styles are scoped `<style>` blocks; `site/src/pages/films/[slug].astro` (about 1,400 lines of CSS) and `site/src/pages/numbers.astro` have many chart-specific rules this file only summarises.
-- `--tangerine-on-chalk` (#b34400) and `--tilt` (-0.5deg) are declared in `global.css` but never used.
 - The analyzer's local labeling page (`scripts/screen-label-web.html`) is a dev tool and isn't covered.

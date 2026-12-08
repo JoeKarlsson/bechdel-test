@@ -89,7 +89,6 @@
 	--pink: #ff4fd8;
 	--pink-on-chalk: #b3007f; /* pink text dark enough for 4.5:1 on chalk */
 	--tangerine: #ff8a1f; /* only for "disputed" and the AI's flags */
-	--tangerine-on-chalk: #b34400;
 
 	/* Meaning: pink passes, gray fails, and every score runs gray to pink */
 	--pass: var(--pink);
@@ -123,7 +122,6 @@
 
 	--gutter: clamp(16px, 4vw, 40px);
 	--page: 1240px;
-	--tilt: -0.5deg;
 
 	/* Motion: things arriving decelerate, things leaving accelerate away, things
 	   that move and stay ease in and out. Exits run about 20% shorter. */

@@ -238,6 +238,10 @@ const NAV = [
 			justify-content: flex-start;
 		}
 	}
+	/* chalk text turns pink under the pointer, like a glossary term */
+	.site-header nav a:hover {
+		color: var(--pink);
+	}
 	.site-header nav a[aria-current='page'] {
 		color: var(--pink);
 		text-decoration: underline;
