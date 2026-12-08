@@ -59,22 +59,35 @@ Headings use `text-wrap: balance`; paragraphs and list items `text-wrap: pretty`
 - **Width:** `--page: 1240px`, centred, padded by `--gutter: clamp(16px, 4vw, 40px)` (`.page`).
 - **Spacing scale:** `--space-1`..`--space-8` = 0.25, 0.5, 1, 1.5, 2, 3, 4, 6rem; `--mark-gap: 2px` between chart marks; `--section: clamp(4.5rem, 9vw, 7rem)` before every section.
 - **Measure:** prose and leads 34em (about 70 characters), notes 36em.
-- **Shelf grid:** `.poster-grid` `repeat(auto-fill, minmax(150px, 1fr))`, gap 3rem by 1.5rem. Under 560px the column is at least 7rem and at least a third of the row, so two tapes from 320 to about 375px and three from about 385px, titles always full size (DECISIONS.md, 2026-12-04).
-- **Header:** wordmark left, four Anton links right, wrapping. Under 420px the links sit in a 2-by-2 grid at full size.
-- **Title with poster bloom:** stacked under 1000px (bloom 20rem tall); from 1000px a 3fr / 2fr grid.
-- **Breakpoints used:** 360px (22.5rem), 420, 480 (30rem), 560, 600, 760, 900, 1000, 1180px; mostly `max-width`.
-- **Touch targets:** 44px minimum on nav, footer links, lone links, form fields and buttons.
-- **Phone:** one column; film-page exhibits start folded; the film page's side poster is dropped because the hero already shows the film.
-- **2560px:** content stops at 1240px and centres on black; the film hero's still and pink band run full width.
+- **Shelf grid:** `.poster-grid` `repeat(auto-fill, minmax(150px, 1fr))`, gap 3rem by 1.5rem.
+- **Header:** wordmark left, four Anton links right, wrapping.
+- **Title with poster bloom:** a 3fr / 2fr grid on wide screens; stacked with the bloom 20rem tall on narrow ones.
 
-## 5. Shapes and depth
+## 5. Responsive behavior
+
+All paths under `site/src/`. Breakpoints are `max-width` unless marked min.
+
+- **Breakpoints:**
+  - **360 px (22.5rem)**: the year chart drops its narrow-screen axis labels (`components/YearChart.astro:231`).
+  - **420 px**: the four header links sit in a 2-by-2 grid at full size instead of wrapping (`layouts/Base.astro:229`, DECISIONS.md 2026-12-04).
+  - **480 px (30rem)**: horizontal bar charts move each label above its bar over a fixed 8rem value column (`styles/global.css:608`); the year chart drops minor axis labels (`YearChart.astro:226`); people rankings and the numbers page's stacked rows go one column (`components/PeopleRanking.astro:125`, `pages/numbers.astro:1000`).
+  - **560 px**: the shelf's columns are at least 7rem and a third of the row, so two tapes from 320 to about 375 px and three from about 385 px, titles always full size (`styles/global.css:310`, DECISIONS.md 2026-12-04); tapes tighten padding, shrink title and meta to small text and hide the rules word (`components/Tape.astro:166`). Min 561 px: the 404's six best-known tapes fill one row (`pages/404.astro:233`).
+  - **600 px**: the wordmark drops to 2.25rem and header links to 1.25rem (`Base.astro:196`, `:219`); the home hero gets a shorter question and a compact rules card (`pages/index.astro:269`); film-page exhibits start folded (`scripts/exhibits.ts:12`); the film page's side poster is hidden when the hero already shows the film (`pages/films/[slug].astro:1790`) and the score sits beside its stamp (`:2564`); the poster bloom cycles 40 posters instead of 120, also under Save-Data (`components/PosterBloom.astro:44`).
+  - **760 px**: the numbers page's hundred-film grid goes one column (`pages/numbers.astro:889`).
+  - **Min 900 px / min 1000 px / min 1180 px**: About's "how it works" goes two columns (`pages/about.astro:370`); the title and poster bloom go side by side (`styles/global.css:520`); About's portrait floats into the right margin (`about.astro:356`).
+- **Phone (390 px) and 320 px:** one column; nothing scrolls sideways at either width (home, a film page, Numbers and About checked headless on 2026-12-08). Long one-word titles are capped by `--longest` so they never clip.
+- **Wide (2560 px):** `.page` stops at `--page: 1240px` and centres (`styles/global.css:195`) on the black page; the film hero's still and pink band run full width.
+- **Touch:** 44 px minimum on header links (`Base.astro:213`), footer links, lone links (the home page's "how" links since 2026-12-08), form fields and buttons. The shelf tapes lift and tilt only on `(hover: hover) and (pointer: fine)` (`Tape.astro:202`). Year and scene charts, whose bars are a few pixels wide on a phone, pick the nearest bar under a finger and scrub as it slides; mice keep hover (`scripts/year-chart.ts:21`, `scripts/timeline.ts:47`). Under reduced motion a finger still gets a short fade, a mouse none (`scripts/motion.ts:8`).
+- **Canvas:** the poster bloom fills its box (`clientWidth` by `clientHeight`) at a device pixel ratio capped at 1.5 (`PosterBloom.astro:135`).
+
+## 6. Shapes and depth
 
 - **Corners:** square by default. Small radii only on chart bars: 4px on `.hb-track` / `.hb-bar` (`global.css`), 2-4px tops on histogram and timeline bars (`site/src/pages/numbers.astro`, `films/[slug].astro`, `PeopleRanking.astro`).
 - **Tilt instead of shadow:** paper cards and stickers sit off square: rules card 2deg (1deg on phones), film Bechdel card -0.4deg, exhibits `.tilt-l` -0.8deg / `.tilt-r`, verdict stamp -2deg, score stamp -3deg, tape sticker 6deg, blank-poster label -3deg, home "How we check" cards -1deg and 1deg.
 - **Borders:** 3px pink underline on form fields; 3px ink rule over the film page's opinions; 2px chalk on the side switch; 1px plank on the bloom's pause button.
 - **Shadows:** none.
 
-## 6. Components
+## 7. Components
 
 The global focus style is `:focus-visible { outline: 3px solid var(--pink); outline-offset: 3px }`, switched to ink inside `.paper` because pink is 2.3:1 on chalk. "Global ring" below means that.
 
@@ -126,7 +139,7 @@ The global focus style is `:focus-visible { outline: 3px solid var(--pink); outl
 - **Horizontal bars (`.hbars`):** 1.25rem plank track, pink bar (grey for fail, chalk for neutral), chalk reference tick, value beside it.
 - **Year chart (`YearChart.astro`):** full-width, title states the finding, low and high marked, dots only for years with ten or more films, a dashed five-year line where it's thin.
 
-## 7. Motion
+## 8. Motion
 
 Tokens in `site/src/styles/global.css`: `--ease-enter: cubic-bezier(0.22, 1, 0.36, 1)`, `--ease-exit: cubic-bezier(0.3, 0, 0.6, 0.6)`, `--ease-move: cubic-bezier(0.45, 0, 0.55, 1)`, `--duration-enter: 220ms`, `--duration-exit: 175ms` (exits about 20% shorter).
 
@@ -140,7 +153,7 @@ Tokens in `site/src/styles/global.css`: `--ease-enter: cubic-bezier(0.22, 1, 0.3
 - **Poster bloom:** continuous canvas animation with a Pause button; holds still under reduced motion.
 - **Reduced motion:** all CSS animation off and transitions at 0s. On a touch screen folds, the fold mark and the page crossfade keep a 150ms opacity fade (an instant change under a thumb reads as a glitch); with a mouse view transitions are off too. Scripted motion asks `motionKind()` in `site/src/scripts/motion.ts` (`full`, `fade` or `none`).
 
-## 8. Do's and don'ts
+## 9. Do's and don'ts
 
 From `DECISIONS.md`:
 
@@ -164,13 +177,13 @@ From `DECISIONS.md`:
 
 Patterns the code avoids on purpose: light mode, drop shadows, rounded cards, an italic face (none is loaded), tangerine for anything but disputes and flags, and text under 17px.
 
-## 9. Example prompts
+## 10. Example prompts
 
 1. "Add a section to the Numbers page: an Anton caps `.section-title` (clamp(2.25rem, 5vw, 3rem)) running the full width of its chart, stating the finding; a `.hbars` chart with pink `#ff4fd8` bars for passes and `--fail` #8f8f8f for fails on 1.25rem `--plank` tracks; a `.legend` at 17px; `--section` space above. No paragraph before the chart."
 2. "Add a paper card to the film page: `.paper` (chalk #ece6da ground, ink text), padding `--space-5`, turned -0.8deg with `.tilt-l`, Anton h3, Fraunces 19px body, links in `--pink-on-chalk` #b3007f, a fold button with the pink + / − mark that opens on `--duration-enter` 220ms with `--ease-enter`."
 3. "Add a new row of tapes: reuse `Tape.astro` inside `.poster-grid` (min 150px columns, two or three across on phones, titles never shrunk), each tape with its tilted Passes (pink) or Fails (grey) sticker, lifting 6px and -1deg on hover and focus."
 
-## 10. Known gaps
+## 11. Known gaps
 
 - Hover is not visibly styled on the side switch, exhibit fold buttons, the text button, the bloom's Pause button, the year-chart buttons and the form fields.
 - Disabled is not styled anywhere; no control in the code sets `disabled` today.
