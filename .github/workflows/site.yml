@@ -136,6 +136,8 @@ jobs:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: [checks, e2e, lighthouse]
     runs-on: ubuntu-latest
+    # A normal run takes about 4 minutes
+    timeout-minutes: 10
     permissions:
       pages: write
       id-token: write
