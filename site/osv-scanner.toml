@@ -1,0 +1,25 @@
+# Ignored on 2026-12-11. Neither has a patched version in the range its parent accepts, and neither ships in the site.
+
+# css-what 7 is pulled in by svgo 4.1.0 (^7), which Astro runs at build time on this repo's own SVGs; the stack
+# overflow needs a deeply nested selector, which those files don't have. Look again when svgo moves to css-what 8.1.
+[[IgnoredVulns]]
+id = "GHSA-2xp8-p559-r942"
+ignoreUntil = 2027-03-11
+reason = "build-only css-what 7 inside svgo, run on the repo's own SVGs; no fix within svgo's ^7; revisit when svgo moves to css-what 8.1"
+
+[[IgnoredVulns]]
+id = "GHSA-4x64-245j-54h4"
+ignoreUntil = 2027-03-11
+reason = "build-only css-what 7 inside svgo, run on the repo's own SVGs; no fix within svgo's ^7; revisit when svgo moves to css-what 8.1"
+
+[[IgnoredVulns]]
+id = "GHSA-9j36-46c5-8qff"
+ignoreUntil = 2027-03-11
+reason = "build-only css-what 7 inside svgo, run on the repo's own SVGs; no fix within svgo's ^7; revisit when svgo moves to css-what 8.1"
+
+# glob 7 comes from rimraf 3 inside @lhci/cli's chrome-launcher 0.13, which only deletes its own temp profile in CI
+# and never takes an ignore pattern. Look again when @lhci/cli updates chrome-launcher.
+[[IgnoredVulns]]
+id = "GHSA-c6wh-w8c3-cv3g"
+ignoreUntil = 2027-03-11
+reason = "dev-only glob 7 inside Lighthouse CI's chrome-launcher, no ignore patterns used; revisit when @lhci/cli updates chrome-launcher"
