@@ -24,6 +24,5 @@ jobs:
       - uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
         with:
           scan-args: |-
-            --config=site/osv-scanner.toml
             --lockfile=package-lock.json
             --lockfile=site/package-lock.json

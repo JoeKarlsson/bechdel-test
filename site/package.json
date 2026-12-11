@@ -26,8 +26,12 @@
 	},
 	"devDependencies": {
 		"@axe-core/playwright": "4.14.1",
-		"@lhci/cli": "0.16.1",
+		"@lhci/cli": "0.17.0",
 		"@playwright/test": "1.65.1"
+	},
+	"overrides": {
+		"css-select": "^7.0.0",
+		"css-what": "^8.1.0"
 	},
 	"packageManager": "npm@12.2.1",
 	"allowScripts": {
