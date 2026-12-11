@@ -1,6 +1,6 @@
 name: audit
 
-# Dependencies with a known hole, in the analyzer's and the site's lockfiles. Weekly too,
+# A key committed by mistake, and dependencies with a known hole, in the analyzer's and the site's lockfiles. Weekly too,
 # since a new advisory can land against a lockfile that hasn't changed.
 on:
   push:
@@ -14,6 +14,25 @@ permissions:
   contents: read
 
 jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # on a pull request it lists the PR's commits to scan
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # every commit, not just the last: a key removed later is still in the history
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # a finding fails the run; commenting on the PR would need write access
+          GITLEAKS_ENABLE_COMMENTS: "false"
+
   dependencies:
     runs-on: ubuntu-latest
     timeout-minutes: 10

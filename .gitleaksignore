@@ -1,0 +1,22 @@
+# Keys in old commits, checked 2026-12-11. History is public, so these are known, not hidden.
+
+# IndexNow key: public by design, served at bechdel.joekarlsson.com/<key>.txt
+3fe04fa8276483a0a2067ba5bbe5a6709353721f:.github/workflows/site.yml:generic-api-key:135
+bc7477e3673e40f05bf78fddc7451194546306fa:.github/workflows/site.yml:generic-api-key:142
+
+# TMDB key: dead (TMDB answers status_code 7, invalid key)
+597fa138fa003a1fee9c4bba9fce9a642121a3ed:src/server/methods/getFilmData/URLFormatter.spec.js:generic-api-key:25
+260aac736df89a6064a71d83381cb77a918cfcce:src/server/methods/getFilmData/URLFormatter.spec.js:generic-api-key:25
+
+# myapifilms token 8b35b6b8: dead (never validated)
+d9dfeb94930ade12ca1b0b74765721d233361cfe:package.json:generic-api-key:55
+
+# myapifilms token d44147a7: still works, on a 2015 account Joe can no longer reach, and the
+# site has no revoke. Free movie-data API capped at 1,000 requests a day: the worst case is a
+# used-up quota. Unused by this code. Kept known by Joe's call 2026-12-11.
+fd891fcd2ce61a919430b02c269dd60240c14890:package.json:generic-api-key:53
+011ae2beb91b79a093b5983e925a2193f426d1be:package.json:generic-api-key:50
+2a8aa07f8b36f3fabe70b20777825d020b0b2dff:package.json:generic-api-key:50
+9af2d20a08b3b533638c0d9d1f7f1823f9f26605:server/config/config.json:generic-api-key:2
+42cf78c78d9dba1fd39202f83fde78a636f0b2db:server/config/config.json:generic-api-key:2
+f565ed4ff0a7b8b27ef4032455da461f896b17a3:methods/omdb.js:generic-api-key:5
