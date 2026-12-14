@@ -1,9 +1,14 @@
 // @ts-check
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'astro/config';
 
 export default defineConfig({
 	site: 'https://bechdel.joekarlsson.com',
 	trailingSlash: 'always',
+	// Old film addresses (a title or year fixed, a film removed) forward to
+	// their page, so links Google and readers kept don't 404.
+	// scripts/check-published-urls.mjs fails the deploy when a live page would vanish.
+	redirects: JSON.parse(readFileSync(new URL('./redirects.json', import.meta.url), 'utf8')),
 	// Astro's compressor drops the line break between text and a following link
 	// or <cite> ("Share it onBluesky") instead of leaving a space; browsers
 	// collapse whitespace correctly on their own

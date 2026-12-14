@@ -26,7 +26,9 @@ const urlPath = (file) => '/' + relative(DIST, file).replace(/index\.html$/, '')
 const meta = (html, attr, key) => html.match(new RegExp(`<meta[^>]*${attr}="${key}"[^>]*content="([^"]*)"`))?.[1] ?? null;
 const decode = (s) => s.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&');
 
-const pages = htmlFiles(DIST).map((file) => {
+// Old addresses Astro writes as forwarding stubs (redirects.json) aren't pages
+const isRedirect = (html) => /<meta http-equiv="refresh"/.test(html);
+const pages = htmlFiles(DIST).filter((file) => !isRedirect(readFileSync(file, 'utf8'))).map((file) => {
 	const html = readFileSync(file, 'utf8');
 	return {
 		path: urlPath(file),
@@ -180,5 +182,14 @@ test('a film page’s backdrop loads first, never lazily', () => {
 		if (!hero) continue; // no backdrop: the title leads instead
 		assert.match(hero, /fetchpriority="high"/, `hero priority on ${p.path}`);
 		assert.doesNotMatch(hero, /loading="lazy"/, `hero not lazy on ${p.path}`);
+	}
+});
+
+test('every old address in redirects.json forwards to a page that exists', () => {
+	const redirects = JSON.parse(readFileSync(new URL('../redirects.json', import.meta.url), 'utf8'));
+	for (const [from, to] of Object.entries(redirects)) {
+		const stub = readFileSync(join(DIST, from, 'index.html'), 'utf8');
+		assert.match(stub, new RegExp(`<meta http-equiv="refresh" content="0;url=${to}">`), from);
+		assert.ok(existsSync(join(DIST, to, 'index.html')) && !isRedirect(readFileSync(join(DIST, to, 'index.html'), 'utf8')), `${from} -> ${to}`);
 	}
 });

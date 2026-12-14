@@ -50,6 +50,9 @@ jobs:
       - name: Unit and build-output tests
         run: npm test
 
+      - name: No live page vanishes in this deploy
+        run: node scripts/check-published-urls.mjs
+
       # Writes indexnow-hashes.json into dist, so it runs before the artifact is made
       - name: Pages changed since the live deploy, for IndexNow
         uses: JoeKarlsson/.github/indexnow/changed@7efbc74c5aad78d4eb293b6f3d3f9f8bacd05e30
