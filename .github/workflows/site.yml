@@ -34,18 +34,7 @@ jobs:
         run: npm run lint:comments
 
       - name: Audit what ships
-        # GHSA-fc5q-39xc-vjpf: a picomatch ReDoS with no fixed version yet (2026-11-18).
-        # picomatch only runs in the build, on this repo's own globs. Drop it once a fix ships.
-        run: |
-          npm audit --omit=dev --json > "$RUNNER_TEMP/audit.json" || true
-          node -e '
-            const ignored = new Set(["GHSA-fc5q-39xc-vjpf"]);
-            const { vulnerabilities = {} } = require(process.argv[1]);
-            const found = Object.values(vulnerabilities).flatMap((v) => v.via.filter((a) => typeof a === "object" && ["high", "critical"].includes(a.severity)));
-            const left = found.filter((a) => !ignored.has(a.url.split("/").pop()));
-            for (const a of left) console.log(a.severity, a.name, a.url);
-            process.exit(left.length ? 1 : 0);
-          ' "$RUNNER_TEMP/audit.json"
+        run: npm audit --omit=dev --audit-level=high
 
       - name: Unit and build-output tests
         run: npm test
