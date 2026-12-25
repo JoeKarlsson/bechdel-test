@@ -18,6 +18,21 @@ defaults:
     working-directory: site
 
 jobs:
+  # Dependabot can bump site/package.json but not a container image, so the image tag comes from there
+  playwright-version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.read.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - id: read
+        run: |
+          version=$(jq -er '.devDependencies["@playwright/test"]' package.json)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
   # The checks below run as parallel jobs, each building its own copy of the
   # site: dist is over 600 MB, so building (about 20s) beats passing it along.
   checks:
@@ -55,11 +70,12 @@ jobs:
           include-hidden-files: true
 
   e2e:
+    needs: playwright-version
     runs-on: ubuntu-latest
     # Playwright's image ships its browsers and their system libraries, so the
     # job never waits on Ubuntu's apt mirrors (which failed every run on
-    # 2026-11-11). Keep the tag in step with @playwright/test in site/package.json.
-    container: mcr.microsoft.com/playwright:v1.65.1-resolute
+    # 2026-11-11).
+    container: mcr.microsoft.com/playwright:v${{ needs.playwright-version.outputs.version }}-resolute
     timeout-minutes: 20
     # Split in two with Playwright's --shard, like Lighthouse below
     strategy:
@@ -85,9 +101,10 @@ jobs:
           if-no-files-found: ignore
 
   lighthouse:
+    needs: playwright-version
     runs-on: ubuntu-latest
     # For its Chromium (see e2e)
-    container: mcr.microsoft.com/playwright:v1.65.1-resolute
+    container: mcr.microsoft.com/playwright:v${{ needs.playwright-version.outputs.version }}-resolute
     timeout-minutes: 20
     # Lighthouse is the slowest check, so two jobs each take every other page
     # in lighthouserc.json
