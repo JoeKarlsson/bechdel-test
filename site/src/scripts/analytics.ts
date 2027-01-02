@@ -2,7 +2,7 @@
 // personal data. Skipped for bots and headless browsers. Also reports 404s
 // and the first script error on each page as events, so broken links and
 // crashes show up (errors from browser extensions are skipped).
-import { isExtensionNoise } from '../lib/error-noise.mjs';
+import { isDroppedTransition, isExtensionNoise } from '../lib/error-noise.mjs';
 
 type Plausible = ((event: string, options?: { props?: Record<string, string> }) => void) & { q?: unknown[] };
 
@@ -50,9 +50,10 @@ if (!isBot) {
 		window.plausible?.('JS Error', { props: { message: String(message).slice(0, 200), source, path: location.pathname } });
 	};
 	window.addEventListener('error', (e) => report(e.message, `${e.filename}:${e.lineno}`, `${e.filename} ${e.error?.stack ?? ''}`));
-	window.addEventListener('unhandledrejection', (e) =>
-		report(e.reason instanceof Error ? e.reason.message : e.reason, 'promise', e.reason instanceof Error ? (e.reason.stack ?? '') : ''),
-	);
+	window.addEventListener('unhandledrejection', (e) => {
+		if (isDroppedTransition(e.reason)) return;
+		report(e.reason instanceof Error ? e.reason.message : e.reason, 'promise', e.reason instanceof Error ? (e.reason.stack ?? '') : '');
+	});
 }
 
 export {};

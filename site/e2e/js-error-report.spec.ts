@@ -21,6 +21,13 @@ test('an error after Plausible has loaded still reaches it as JS Error', async (
 	);
 	await page.goto('/');
 	await page.waitForFunction(() => 'sentToPlausible' in window);
+	// A page transition the browser drops must not use up the one report each page gets
+	await page.evaluate(async () => {
+		const settled = new Promise((resolve) => addEventListener('unhandledrejection', resolve, { once: true }));
+		document.startViewTransition(() => {}).skipTransition();
+		await settled;
+	});
+	expect(await page.evaluate(() => (window as unknown as { sentToPlausible: string[] }).sentToPlausible)).not.toContain('JS Error');
 	await page.evaluate(() =>
 		dispatchEvent(new ErrorEvent('error', { message: 'e2e check', filename: `${location.origin}/_astro/app.js`, lineno: 1 })),
 	);

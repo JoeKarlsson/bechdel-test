@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isExtensionNoise } from '../src/lib/error-noise.mjs';
+import { isDroppedTransition, isExtensionNoise } from '../src/lib/error-noise.mjs';
 
 test('errors from extension scripts are noise', () => {
 	assert.equal(isExtensionNoise('x is undefined', 'chrome-extension://abc/content.js:1', ['plausible']), true);
@@ -16,4 +16,12 @@ test("Trusted Types refusals are noise only for policies the site doesn't make",
 
 test("the site's own errors are reported", () => {
 	assert.equal(isExtensionNoise('shelf is null', 'https://bechdel.joekarlsson.com/_astro/index.js:4', ['plausible']), false);
+});
+
+test('a page transition the browser dropped is noise, other rejections are not', () => {
+	assert.equal(isDroppedTransition(new DOMException('Skipping view transition because skipTransition() was called.', 'AbortError')), true);
+	assert.equal(isDroppedTransition(new DOMException('Transition was aborted because of invalid state. ViewTransition opt-in disabled', 'InvalidStateError')), true);
+	assert.equal(isDroppedTransition(new DOMException('The user aborted a request.', 'AbortError')), false);
+	assert.equal(isDroppedTransition(new TypeError('shelf is null')), false);
+	assert.equal(isDroppedTransition('Skipping view transition'), false);
 });
